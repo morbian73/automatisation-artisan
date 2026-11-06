@@ -1,6 +1,6 @@
 # ADR 0002 — Fournisseur d'agent vocal
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 - **Détails et sources** : [COMPARATIF_FOURNISSEURS.md](../COMPARATIF_FOURNISSEURS.md)
 

@@ -1,6 +1,6 @@
 # ADR 0007 — Réutilisation d'OpenFieldService
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 - **Détails** : [AUDIT_DEPOTS.md](../AUDIT_DEPOTS.md)
 

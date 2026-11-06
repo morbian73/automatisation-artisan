@@ -1,6 +1,6 @@
 # ADR 0010 — Conservation des enregistrements audio
 
-- **Statut** : Proposé (décision du fondateur attendue)
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 
 ## Contexte

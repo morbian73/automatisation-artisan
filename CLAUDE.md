@@ -15,7 +15,7 @@ Le fondateur est **débutant** : explique chaque commande, privilégie les solut
 - Décisions : [docs/decisions/](docs/decisions/README.md) · Juridique : [docs/RGPD_ET_JURIDIQUE.md](docs/RGPD_ET_JURIDIQUE.md)
 - Briques et fournisseurs : [docs/BRIQUES_OPEN_SOURCE.md](docs/BRIQUES_OPEN_SOURCE.md), [docs/COMPARATIF_FOURNISSEURS.md](docs/COMPARATIF_FOURNISSEURS.md)
 
-## Stack (proposée, voir ADR — statut « Proposé » tant que non validé)
+## Stack (validée le 2026-11-06, voir les ADR)
 - Monorepo **pnpm** : `backend/` (Fastify), `frontend/` (Next.js), `shared/` (types + schémas Zod), `voice-agent/` (prompts + config).
 - **TypeScript strict**, Node.js 22 LTS, PostgreSQL 16 + Prisma, pg-boss, Luxon, Better Auth, Vitest.
 - Agent vocal : ElevenLabs Agents (plan B : Retell). Téléphonie et SMS : voir ADR 0003. Agenda : Google Calendar API.
@@ -65,4 +65,4 @@ Le fondateur est **débutant** : explique chaque commande, privilégie les solut
 6. En cas de doute sur le métier ou le juridique : demander, ne pas supposer.
 
 ## État actuel
-**Phase 0 terminée côté documentation**, en attente de validation des ADR. Aucun code applicatif. Prochaine tâche proposée : **1.01** de la ROADMAP.
+**Phase 0 terminée et ADR acceptés (2026-11-06).** Aucun code applicatif pour l'instant. Prochaine tâche : **1.01** de la ROADMAP (plan à présenter avant tout code).

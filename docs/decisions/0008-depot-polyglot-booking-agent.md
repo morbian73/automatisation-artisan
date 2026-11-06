@@ -1,6 +1,6 @@
 # ADR 0008 — Réutilisation de polyglot-booking-agent
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 - **Détails** : [AUDIT_DEPOTS.md](../AUDIT_DEPOTS.md)
 

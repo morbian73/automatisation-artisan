@@ -1,6 +1,6 @@
 # ADR 0005 — Hébergement en PaaS dans l'UE
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 
 ## Contexte

@@ -1,6 +1,6 @@
 # ADR 0003 — Téléphonie et SMS
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 - **Détails et sources** : [COMPARATIF_FOURNISSEURS.md](../COMPARATIF_FOURNISSEURS.md) §2 à §5
 

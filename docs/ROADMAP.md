@@ -7,7 +7,7 @@
 
 ## Phase 0 — Préparation (en cours)
 - [x] Documentation, audit, comparatifs, ADR.
-- [ ] **Validation des ADR par le fondateur** → passage des statuts à « Accepté ».
+- [x] **Validation des ADR par le fondateur** (2026-11-06) → statuts passés à « Accepté ».
 
 ## Phase 1 — Démo : un appel qui fonctionne de bout en bout (cahier : phase 2)
 
@@ -18,7 +18,7 @@
 | 1.03 | Backend Fastify minimal : `GET /sante`, configuration via variables d'environnement validées (Zod). | Le serveur démarre ; il refuse de démarrer s'il manque une variable ; test du endpoint. |
 | 1.04 | Exposer le backend local en HTTPS (tunnel) et documenter la procédure pas à pas. | Une requête depuis l'extérieur atteint `/sante`. |
 | 1.05 | Créer les comptes ElevenLabs et Retell, et un assistant de test (prompt v0 d'accueil) sur chacun ; versionner la config dans `voice-agent/`. | Appel web : l'assistant accueille en français avec l'annonce IA, sur les deux plateformes. |
-| 1.05b | Test comparatif de 30 appels en français (accents, bruit, téléphones et adresses dictés) entre ElevenLabs et Retell. | Tableau des résultats (latence, erreurs de transcription) ; ADR 0002 passé à « Accepté ». |
+| 1.05b | Test comparatif de 30 appels en français (accents, bruit, téléphones et adresses dictés) entre ElevenLabs et Retell. | Tableau des résultats (latence, erreurs de transcription) ; ADR 0002 confirmé, ou remplacé par un nouvel ADR si Retell l'emporte. |
 | 1.06 | Outil `debut_appel` (données de seed : 1 entreprise de démo) + authentification par secret. | L'assistant dit le nom de l'entreprise de démo ; un test refuse un secret invalide. |
 | 1.07 | Outils `qualifier_demande` + `prendre_message` (sans calendrier). | Scénarios N3, P4, P10 réussis en appel réel ; la demande apparaît en base. |
 | 1.08 | Webhook de fin d'appel : stockage de la transcription + génération du résumé structuré. | Après un appel, `appels.resume` contient catégorie, urgence, coordonnées et issue. |

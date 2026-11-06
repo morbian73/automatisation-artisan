@@ -1,6 +1,6 @@
 # ADR 0012 — Briques open source retenues
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 - **Détails** : [BRIQUES_OPEN_SOURCE.md](../BRIQUES_OPEN_SOURCE.md)
 

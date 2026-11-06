@@ -1,6 +1,6 @@
 # ADR 0001 — Langage et socle backend
 
-- **Statut** : Proposé
+- **Statut** : Accepté (validé par le fondateur le 2026-11-06)
 - **Date** : 2026-11-06
 
 ## Contexte
