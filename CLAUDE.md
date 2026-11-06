@@ -1,0 +1,68 @@
+# CLAUDE.md — mémoire du projet
+
+## Le projet en 5 lignes
+SaaS B2B « secrétaire téléphonique IA » pour artisans (pilote : plomberie et chauffage à Aix-les-Bains, Chambéry et Annecy).
+Un agent vocal hébergé répond aux appels en français, qualifie la demande et appelle les **outils du backend**.
+Le backend consulte Google Agenda, réserve le RDV et notifie l'artisan et le client par SMS.
+Si l'artisan est complet, le backend sollicite un **artisan partenaire** du réseau et suit la commission d'apport d'affaires.
+Le fondateur est **débutant** : explique chaque commande, privilégie les solutions simples.
+
+## Docs clés
+- Besoin : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md) (source de vérité fonctionnelle), [docs/PRD.md](docs/PRD.md)
+- Technique : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [docs/MODELE_DONNEES.md](docs/MODELE_DONNEES.md)
+- Métier : [docs/FLUX_APPEL.md](docs/FLUX_APPEL.md), [docs/MOTEUR_DISPATCH.md](docs/MOTEUR_DISPATCH.md)
+- Plan : [docs/ROADMAP.md](docs/ROADMAP.md) · Tests : [docs/TESTS.md](docs/TESTS.md)
+- Décisions : [docs/decisions/](docs/decisions/README.md) · Juridique : [docs/RGPD_ET_JURIDIQUE.md](docs/RGPD_ET_JURIDIQUE.md)
+- Briques et fournisseurs : [docs/BRIQUES_OPEN_SOURCE.md](docs/BRIQUES_OPEN_SOURCE.md), [docs/COMPARATIF_FOURNISSEURS.md](docs/COMPARATIF_FOURNISSEURS.md)
+
+## Stack (proposée, voir ADR — statut « Proposé » tant que non validé)
+- Monorepo **pnpm** : `backend/` (Fastify), `frontend/` (Next.js), `shared/` (types + schémas Zod), `voice-agent/` (prompts + config).
+- **TypeScript strict**, Node.js 22 LTS, PostgreSQL 16 + Prisma, pg-boss, Luxon, Better Auth, Vitest.
+- Agent vocal : ElevenLabs Agents (plan B : Retell). Téléphonie et SMS : voir ADR 0003. Agenda : Google Calendar API.
+- Hébergement : PaaS en UE (Clever Cloud proposé). Liste fermée des dépendances : ADR 0012.
+
+## Commandes (à compléter en Phase 1)
+```bash
+# pnpm install            # installer les dépendances
+# pnpm dev                # lancer backend + frontend en local
+# pnpm test               # tests unitaires et d'intégration
+# pnpm lint               # ESLint + Prettier
+# pnpm db:migrate         # migrations Prisma
+# pnpm test:appels        # rejouer les scénarios d'appels simulés
+```
+
+## Règles non négociables
+1. **Le backend est le seul centre de décision.** L'agent vocal n'appelle que des outils (`/agent/tools/*`). Il ne calcule jamais un créneau, ne confirme jamais rien sans `etat = "confirme"` / `"acceptee"` renvoyé par le backend, ne choisit jamais un partenaire, un prix ou une commission. Aucune règle métier dans les prompts.
+2. **Jamais de RDV confirmé sans validation réelle** : revérification de l'agenda + verrou + contrainte `EXCLUDE` en base ; pour un partenaire, son **acceptation explicite** en plus.
+3. **Aucun secret dans le code ni dans git.** Tout passe par les variables d'environnement ; `.env.example` ne contient que des noms. Jetons OAuth chiffrés en base. Pas de données personnelles en clair dans les logs.
+4. **Aucun code de LunarAI-Plumbing** (privé), ni de ses dépôts renommés.
+5. **Respect des licences** : on ne copie du code que s'il est sous MIT, Apache-2.0 ou BSD, avec sa notice (dans `THIRD_PARTY_NOTICES.md`). AGPL/GPL/LGPL (DeskRoute, Easy!Appointments, OCA…) = inspiration seulement. Ne pas ouvrir `research/DeskRoute` pendant l'écriture du module équivalent.
+6. `research/` sert à l'audit uniquement : jamais importé, jamais versionné, jamais exécuté.
+7. **Ne rien développer de la liste « hors périmètre »** ([PRD.md](docs/PRD.md) §6) : marketplace ouverte, comptabilité, CRM complexe, app mobile native, optimisation de tournées, IA entraînée, paiement ou redistribution automatique des commissions.
+8. **RGPD** : annonce « assistant virtuel » dès l'accueil ; minimisation (le partenaire ne voit l'adresse et le téléphone qu'après acceptation) ; purges automatiques ([RGPD_ET_JURIDIQUE.md](docs/RGPD_ET_JURIDIQUE.md)).
+9. Multi-entreprise : toute requête est filtrée par `entreprise_id` ; l'entreprise est déduite du numéro appelé ou de la session, jamais d'un paramètre fourni par le LLM.
+10. Nouvelle dépendance hors de la liste de l'ADR 0012 : justification obligatoire (licence, activité, nécessité).
+
+## Conventions de code
+- TypeScript `strict`, pas de `any` (sinon commentaire justifié). ESLint + Prettier, à lancer avant chaque commit.
+- Identifiants de code en anglais (`checkAvailability`). Noms de tables, colonnes, outils de l'agent et textes d'interface en français (voir [MODELE_DONNEES.md](docs/MODELE_DONNEES.md), [API.md](docs/API.md)).
+- Logique métier en **fonctions pures** testables (créneaux, filtrage, score, commission) ; les E/S (Google, SMS, BDD) sont isolées dans des modules dédiés.
+- Toute entrée externe (agent, webhook, formulaire) est validée par un schéma **Zod**.
+- Dates en `timestamptz` (stockage UTC), calculs en `Europe/Paris` avec Luxon. Jamais `new Date()` sans fuseau explicite dans la logique métier.
+- Outils de l'agent : toujours HTTP 200 avec un `etat` explicite, idempotents via `tool_call_id`, réponse en < 1,5 s.
+
+## Conventions de commit
+- **Conventional Commits en français** : `feat(dispatch): passage au partenaire suivant après expiration`, `fix(calendrier): …`, `docs: …`, `test: …`, `chore: …`.
+- Un commit = un changement cohérent ; on référence l'ID de la tâche de la ROADMAP (`[2.05]`).
+- Jamais de commit sur `main` sans que tests et lint passent. Branches : `tache/2.05-verifier-disponibilite`.
+
+## Méthode de travail
+1. **Une tâche de la ROADMAP à la fois**, dans l'ordre. On la coche quand elle est terminée.
+2. **Plan avant code** : présenter le plan (fichiers touchés, approche, tests prévus) et attendre la validation du fondateur.
+3. **Tests avant de déclarer « terminé »** : le critère « terminé » de la tâche est vérifié et les tests passent. Montrer la sortie des tests.
+4. **Doc à jour** : si une décision change, on met à jour le document concerné et on écrit un nouvel ADR (on ne réécrit pas un ADR accepté).
+5. Expliquer simplement ce qui a été fait et comment le vérifier soi-même (commande à lancer, ce qu'on doit voir).
+6. En cas de doute sur le métier ou le juridique : demander, ne pas supposer.
+
+## État actuel
+**Phase 0 terminée côté documentation**, en attente de validation des ADR. Aucun code applicatif. Prochaine tâche proposée : **1.01** de la ROADMAP.
