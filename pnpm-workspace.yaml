@@ -1,0 +1,6 @@
+# Parties du monorepo gérées par pnpm (voir docs/ARCHITECTURE.md §6).
+# voice-agent/ ne contient que des prompts et de la configuration : ce n'est pas un paquet Node.
+packages:
+  - backend
+  - shared
+  - frontend

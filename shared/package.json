@@ -1,0 +1,10 @@
+{
+  "name": "@secretaire/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Types et schémas partagés entre le backend, le frontend et les outils de l'agent vocal.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

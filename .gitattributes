@@ -1,0 +1,2 @@
+# Fins de ligne Unix (LF) partout, y compris sous Windows : évite les avertissements LF/CRLF.
+* text=auto eol=lf

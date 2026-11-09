@@ -27,6 +27,7 @@ SaaS B2B qui répond au téléphone à la place de l'artisan, 24 h/24 : il compr
 
 ```
 backend/       API TypeScript : centre de décision (outils de l'agent, calendrier, dispatch, notifications)
+shared/        Types et schémas partagés (paquet @secretaire/shared)
 frontend/      Dashboard web (artisan, partenaire, admin)
 voice-agent/   Prompts et configuration de l'agent vocal hébergé (aucun moteur vocal)
 infra/         Postgres local, déploiement, sauvegardes
@@ -36,6 +37,20 @@ docs/          Toute la documentation, dont les ADR dans docs/decisions/
 research/      Dépôts tiers clonés pour l'audit — ignoré par git, jamais utilisé dans le code
 ```
 
+## Installation
+
+Prérequis : **Node.js 24** et **pnpm 12** (`npm install -g pnpm@12.18.0`).
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm verifier
+```
+
+`pnpm verifier` lance la vérification des types, ESLint, Prettier et les tests. La liste complète des commandes est dans [CLAUDE.md](CLAUDE.md#commandes).
+
 ## Configuration
 
-Les secrets ne sont **jamais** versionnés. Copier [.env.example](.env.example) en `.env` et le remplir localement. Les commandes d'installation et de lancement seront ajoutées en Phase 1 (voir [CLAUDE.md](CLAUDE.md)).
+Les secrets ne sont **jamais** versionnés. Copier [.env.example](.env.example) en `.env` et le remplir localement.

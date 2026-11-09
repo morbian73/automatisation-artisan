@@ -13,7 +13,7 @@
 
 | ID | Tâche | Terminé quand… |
 |---|---|---|
-| 1.01 | Initialiser le monorepo pnpm (backend, frontend vide, shared), TypeScript strict, ESLint, Prettier, Vitest. | `pnpm install && pnpm test && pnpm lint` passent sur un test « hello ». |
+| 1.01 ✅ | Initialiser le monorepo pnpm (backend, frontend vide, shared), TypeScript strict, ESLint, Prettier, Vitest. | `pnpm install && pnpm test && pnpm lint` passent sur un test « hello ». |
 | 1.02 | Postgres local via docker-compose + Prisma + première migration (entreprises, artisans, appels, demandes). | `pnpm db:migrate` crée les tables ; un test d'intégration insère et relit une entreprise. |
 | 1.03 | Backend Fastify minimal : `GET /sante`, configuration via variables d'environnement validées (Zod). | Le serveur démarre ; il refuse de démarrer s'il manque une variable ; test du endpoint. |
 | 1.04 | Exposer le backend local en HTTPS (tunnel) et documenter la procédure pas à pas. | Une requête depuis l'extérieur atteint `/sante`. |

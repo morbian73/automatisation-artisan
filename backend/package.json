@@ -1,0 +1,10 @@
+{
+  "name": "@secretaire/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API centrale : seul centre de décision (outils de l'agent, calendrier, dispatch, notifications).",
+  "dependencies": {
+    "@secretaire/shared": "workspace:*"
+  }
+}

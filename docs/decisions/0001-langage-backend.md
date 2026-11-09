@@ -25,3 +25,9 @@ Les versions exactes sont figées à la tâche 1.01 de la [ROADMAP](../ROADMAP.m
 - + Peu de services à opérer (PostgreSQL seul).
 - − Si LiveKit Agents est choisi un jour, son SDK Node est moins mûr que son SDK Python (voir ADR 0002).
 - − Prisma gère mal certaines fonctionnalités PostgreSQL (`tstzrange`, `EXCLUDE`) : SQL brut dans les migrations, documenté.
+
+## Amendement du 2026-11-09 — versions figées (tâche 1.01)
+Comme prévu ci-dessus, les versions ont été figées à la tâche 1.01. Le choix de fond (TypeScript strict, Node.js LTS) ne change pas.
+- **Node.js 24 LTS** (« Krypton ») au lieu de Node.js 22 : c'est la LTS active en novembre 2026, elle est déjà installée sur le poste du fondateur, et Vitest 5 comme pg-boss la supportent.
+- **TypeScript 6.0.3**, et non 7.0 : typescript-eslint 8.72 n'accepte que TypeScript < 6.1. Passage à TypeScript 7 quand typescript-eslint le supportera.
+- Outillage : pnpm 12.18.0, ESLint 10.14.0 + typescript-eslint 8.72.1, Prettier 3.9.10, Vitest 5.1.0 (versions exactes dans `package.json`).

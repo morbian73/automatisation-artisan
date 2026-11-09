@@ -17,19 +17,24 @@ Le fondateur est **débutant** : explique chaque commande, privilégie les solut
 
 ## Stack (validée le 2026-11-06, voir les ADR)
 - Monorepo **pnpm** : `backend/` (Fastify), `frontend/` (Next.js), `shared/` (types + schémas Zod), `voice-agent/` (prompts + config).
-- **TypeScript strict**, Node.js 22 LTS, PostgreSQL 16 + Prisma, pg-boss, Luxon, Better Auth, Vitest.
+- **TypeScript 6.0 strict**, Node.js 24 LTS, pnpm 12, PostgreSQL 16 + Prisma, pg-boss, Luxon, Better Auth, Vitest 5 (versions exactes : `package.json`, amendement de l'ADR 0001).
 - Agent vocal : ElevenLabs Agents (plan B : Retell). Téléphonie et SMS : voir ADR 0003. Agenda : Google Calendar API.
 - Hébergement : PaaS en UE (Clever Cloud proposé). Liste fermée des dépendances : ADR 0012.
 
-## Commandes (à compléter en Phase 1)
+## Commandes
+À lancer depuis la racine du projet.
 ```bash
-# pnpm install            # installer les dépendances
-# pnpm dev                # lancer backend + frontend en local
-# pnpm test               # tests unitaires et d'intégration
-# pnpm lint               # ESLint + Prettier
-# pnpm db:migrate         # migrations Prisma
-# pnpm test:appels        # rejouer les scénarios d'appels simulés
+pnpm install          # installer / mettre à jour les dépendances (après chaque changement de package.json)
+pnpm test             # lancer tous les tests une fois (Vitest)
+pnpm test:watch       # relancer les tests automatiquement à chaque modification
+pnpm lint             # vérifier le code (ESLint)
+pnpm format           # mettre en forme le code (Prettier)
+pnpm format:check     # vérifier la mise en forme sans rien modifier
+pnpm typecheck        # vérifier les types TypeScript
+pnpm verifier         # tout d'un coup : types + lint + mise en forme + tests (avant chaque commit)
 ```
+À venir : `pnpm dev` (1.03), `pnpm db:migrate` (1.02), `pnpm test:appels` (1.12).
+Tests : fichiers `*.test.ts` à côté du code, dans `backend/src`, `shared/src`, `frontend/src`.
 
 ## Règles non négociables
 1. **Le backend est le seul centre de décision.** L'agent vocal n'appelle que des outils (`/agent/tools/*`). Il ne calcule jamais un créneau, ne confirme jamais rien sans `etat = "confirme"` / `"acceptee"` renvoyé par le backend, ne choisit jamais un partenaire, un prix ou une commission. Aucune règle métier dans les prompts.
@@ -65,4 +70,5 @@ Le fondateur est **débutant** : explique chaque commande, privilégie les solut
 6. En cas de doute sur le métier ou le juridique : demander, ne pas supposer.
 
 ## État actuel
-**Phase 0 terminée et ADR acceptés (2026-11-06).** Aucun code applicatif pour l'instant. Prochaine tâche : **1.01** de la ROADMAP (plan à présenter avant tout code).
+**Tâche 1.01 terminée (2026-11-09)** : socle du monorepo, `pnpm verifier` au vert. Prochaine tâche : **1.02** (PostgreSQL + Prisma). Docker n'est pas encore installé sur le poste du fondateur : à traiter dans le plan de 1.02.
+Note : sur ce poste, `pnpm verifier` peut prendre plusieurs minutes quand le processeur est saturé par d'autres programmes.

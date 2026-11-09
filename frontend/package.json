@@ -1,0 +1,7 @@
+{
+  "name": "@secretaire/frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dashboard web (artisan, partenaire, admin). Next.js sera ajouté en Phase 4."
+}

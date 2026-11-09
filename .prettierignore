@@ -1,0 +1,12 @@
+# Dépôts tiers étudiés (audit uniquement)
+research/
+
+# Généré automatiquement
+pnpm-lock.yaml
+node_modules/
+dist/
+coverage/
+.next/
+
+# La documentation Markdown est rédigée à la main : Prettier n'y touche pas.
+*.md
