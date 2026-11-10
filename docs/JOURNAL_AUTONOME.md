@@ -18,6 +18,8 @@
 | 2026-11-10 | 1.02 | Prisma 7 (dernière version stable ; la 8 n'est qu'en « release candidate »). Colonnes en français dans le code Prisma (`raison_sociale`), comme en base. | Évite une double nomenclature à apprendre. |
 | 2026-11-10 | 1.02 | Scripts d'installation autorisés pour 3 paquets (`prisma`, `@prisma/engines`, `@embedded-postgres/windows-x64`) dans `pnpm-workspace.yaml`. | pnpm bloque ces scripts par défaut ; ils sont nécessaires au fonctionnement de Prisma et de la base locale. |
 | 2026-11-10 | 1.02 | Nouvelle commande `pnpm initialiser` : crée le fichier `.env` avec des secrets aléatoires (jamais affichés, jamais versionnés). | Tu n'as aucune valeur à inventer ni à copier. |
+| 2026-11-10 | 1.03 | Le serveur écoute sur `127.0.0.1` (ton poste uniquement) par défaut ; `pnpm dev` démarre la base, met à jour les tables puis lance le serveur. | Sécurité par défaut et une seule commande à retenir. |
+| 2026-11-10 | 1.04 | Tunnel : procédure rédigée avec Cloudflare `cloudflared` (sans compte), non exécutée. | Installer un programme sur ton poste est une action qui te revient. |
 | 2026-11-10 | — | Fusion de `tache/1.01-socle-monorepo` dans `main` (avance rapide). | Demandé par le fondateur. |
 
 ## 3. Ce qui tourne avec de faux fournisseurs
@@ -33,6 +35,7 @@ _(complété au fil des tâches)_
 
 | Tâche | État | Raison |
 |---|---|---|
+| 1.04 | Partielle | Procédure écrite ([TUNNEL_HTTPS.md](TUNNEL_HTTPS.md)) ; le test « une requête depuis l'extérieur atteint /sante » demande d'installer `cloudflared`. |
 
 ## 6. Problèmes connus
 

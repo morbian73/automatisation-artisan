@@ -32,11 +32,12 @@ pnpm format           # mettre en forme le code (Prettier)
 pnpm format:check     # vérifier la mise en forme sans rien modifier
 pnpm typecheck        # vérifier les types TypeScript
 pnpm initialiser      # créer le fichier .env local avec des secrets aléatoires (une seule fois)
+pnpm dev              # démarrer la base locale + le backend (http://127.0.0.1:4000/sante) ; arrêt : Ctrl + C
 pnpm db:migrate       # créer / mettre à jour les tables (démarre la base locale embarquée si besoin)
 pnpm db:generer       # régénérer le client Prisma (fait automatiquement par pnpm install)
 pnpm verifier         # tout d'un coup : types + lint + mise en forme + tests (avant chaque commit)
 ```
-À venir : `pnpm dev` (1.03), `pnpm test:appels` (1.12).
+À venir : `pnpm test:appels` (1.12).
 Base locale : PostgreSQL **embarqué** (ADR 0013), dossier `.bdd-locale/`, aucun Docker requis. Les tests utilisent une base temporaire.
 Tests : fichiers `*.test.ts` à côté du code, dans `backend/src`, `shared/src`, `frontend/src`.
 

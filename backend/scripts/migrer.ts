@@ -26,7 +26,7 @@ if (url === undefined || url === '') {
 
 /** Lance la commande Prisma dans le dossier backend et renvoie son code de sortie. */
 export function prisma(args: string[]): number {
-  const resultat = spawnSync('pnpm', ['exec', 'prisma', ...args], {
+  const resultat = spawnSync(['pnpm', 'exec', 'prisma', ...args].join(' '), {
     cwd: path.join(RACINE_PROJET, 'backend'),
     stdio: 'inherit',
     shell: true,

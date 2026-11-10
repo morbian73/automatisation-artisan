@@ -18,7 +18,8 @@
     "initialiser": "node scripts/initialiser.ts",
     "db:generer": "pnpm --filter @secretaire/backend exec prisma generate",
     "db:migrate": "node backend/scripts/migrer.ts",
-    "postinstall": "pnpm db:generer"
+    "postinstall": "pnpm db:generer",
+    "dev": "node backend/scripts/dev.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
