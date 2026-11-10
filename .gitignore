@@ -45,7 +45,11 @@ recordings/
 *.flac
 transcripts-raw/
 
+# --- Code généré (recréé par `pnpm db:generer`) ---
+backend/src/generated/
+
 # --- Bases de données locales et dumps ---
+.bdd-locale/
 *.sqlite
 *.db
 *.dump

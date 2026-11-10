@@ -14,7 +14,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json",
-    "verifier": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
+    "verifier": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "initialiser": "node scripts/initialiser.ts",
+    "db:generer": "pnpm --filter @secretaire/backend exec prisma generate",
+    "db:migrate": "node backend/scripts/migrer.ts",
+    "postinstall": "pnpm db:generer"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

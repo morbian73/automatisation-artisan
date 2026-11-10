@@ -5,7 +5,15 @@ import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['research/', '**/node_modules/', '**/dist/', '**/coverage/', '**/.next/']),
+  globalIgnores([
+    'research/',
+    '**/node_modules/',
+    '**/dist/',
+    '**/coverage/',
+    '**/.next/',
+    '**/generated/',
+    '.bdd-locale/',
+  ]),
 
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
@@ -27,6 +35,12 @@ export default defineConfig([
   {
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
+  },
+
+  // Les scripts en ligne de commande affichent des messages : console autorisée.
+  {
+    files: ['scripts/**', 'backend/scripts/**', 'tests/**'],
+    rules: { 'no-console': 'off' },
   },
 
   // Désactive les règles de mise en forme : c'est le rôle de Prettier.

@@ -4,5 +4,14 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["backend/src", "shared/src", "frontend/src", "vitest.config.ts"]
+  "include": [
+    "backend/src",
+    "backend/scripts",
+    "backend/tests",
+    "backend/prisma.config.ts",
+    "shared/src",
+    "frontend/src",
+    "scripts",
+    "vitest.config.ts"
+  ]
 }

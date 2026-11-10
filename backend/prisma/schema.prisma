@@ -1,0 +1,165 @@
+// Schéma de la base de données (voir docs/MODELE_DONNEES.md).
+// Conventions : tables et colonnes en français et en snake_case, identifiants uuid v7,
+// dates en timestamptz (stockage UTC), multi-entreprise strict par entreprise_id.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Offre {
+  essentiel
+  pro
+  equipe
+
+  @@map("offre")
+}
+
+enum IssueAppel {
+  rdv
+  mission
+  message
+  transfert
+  abandon
+  hors_sujet
+  faux_appel
+  erreur
+
+  @@map("issue_appel")
+}
+
+enum StatutDemande {
+  nouvelle
+  rdv_pris
+  transmise
+  a_rappeler
+  cloturee
+
+  @@map("statut_demande")
+}
+
+/// Client du SaaS : artisan solo ou société.
+model Entreprise {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  raison_sociale    String
+  siret             String?
+  offre             Offre     @default(essentiel)
+  fuseau            String    @default("Europe/Paris")
+  email_contact     String?
+  telephone_contact String?
+  actif             Boolean   @default(true)
+  cree_le           DateTime  @default(now()) @db.Timestamptz(3)
+  modifie_le        DateTime  @updatedAt @db.Timestamptz(3)
+  supprime_le       DateTime? @db.Timestamptz(3)
+
+  artisans Artisan[]
+  clients  Client[]
+  appels   Appel[]
+  demandes Demande[]
+
+  @@map("entreprises")
+}
+
+/// Personne qui intervient chez les clients (une entreprise solo = 1 artisan).
+model Artisan {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  entreprise_id    String    @db.Uuid
+  prenom           String
+  nom              String
+  /// Donnée sensible (téléphone professionnel).
+  telephone_mobile String
+  email            String?
+  accepte_missions Boolean   @default(false)
+  accepte_urgences Boolean   @default(false)
+  accepte_weekend  Boolean   @default(false)
+  actif            Boolean   @default(true)
+  cree_le          DateTime  @default(now()) @db.Timestamptz(3)
+  modifie_le       DateTime  @updatedAt @db.Timestamptz(3)
+  supprime_le      DateTime? @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+
+  @@index([entreprise_id])
+  @@map("artisans")
+}
+
+/// Client final d'une entreprise. Données personnelles : accès restreint à l'entreprise.
+model Client {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  entreprise_id String    @db.Uuid
+  nom           String?
+  telephone     String
+  adresse       String?
+  code_postal   String?
+  commune       String?
+  code_insee    String?
+  latitude      Float?
+  longitude     Float?
+  cree_le       DateTime  @default(now()) @db.Timestamptz(3)
+  modifie_le    DateTime  @updatedAt @db.Timestamptz(3)
+  supprime_le   DateTime? @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+  demandes   Demande[]
+
+  @@unique([entreprise_id, telephone])
+  @@map("clients")
+}
+
+/// Un appel entrant.
+model Appel {
+  id                  String      @id @default(uuid(7)) @db.Uuid
+  entreprise_id       String      @db.Uuid
+  /// Identifiant de l'appel chez le fournisseur vocal (webhooks rejoués sans doublon).
+  fournisseur_call_id String      @unique
+  numero_appelant     String?
+  numero_appele       String
+  debut               DateTime    @db.Timestamptz(3)
+  fin                 DateTime?   @db.Timestamptz(3)
+  duree_s             Int?
+  issue               IssueAppel?
+  /// Donnée sensible, purgée automatiquement (90 jours par défaut).
+  transcription       String?
+  resume              Json?
+  cout_eur            Decimal?    @db.Decimal(10, 4)
+  cree_le             DateTime    @default(now()) @db.Timestamptz(3)
+  modifie_le          DateTime    @updatedAt @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+  demande    Demande?
+
+  @@index([entreprise_id, debut])
+  @@map("appels")
+}
+
+/// Besoin qualifié issu d'un appel.
+model Demande {
+  id                        String        @id @default(uuid(7)) @db.Uuid
+  entreprise_id             String        @db.Uuid
+  appel_id                  String?       @unique @db.Uuid
+  client_id                 String?       @db.Uuid
+  urgence                   Boolean       @default(false)
+  /// Donnée sensible (texte libre), purgée avec la transcription.
+  description               String?
+  adresse                   String?
+  code_insee                String?
+  statut                    StatutDemande @default(nouvelle)
+  consentement_transmission Boolean       @default(false)
+  cree_le                   DateTime      @default(now()) @db.Timestamptz(3)
+  modifie_le                DateTime      @updatedAt @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+  appel      Appel?     @relation(fields: [appel_id], references: [id])
+  client     Client?    @relation(fields: [client_id], references: [id])
+
+  @@index([entreprise_id, statut])
+  @@map("demandes")
+}

@@ -19,3 +19,4 @@ On ne modifie pas une décision acceptée : on écrit un nouvel ADR qui la rempl
 | [0010](0010-conservation-audio.md) | Conservation des enregistrements audio | Accepté |
 | [0011](0011-perimetre-metiers.md) | Périmètre métiers (générique, pilote plomberie-chauffage) | Accepté |
 | [0012](0012-briques-open-source.md) | Briques open source retenues | Accepté |
+| [0013](0013-base-locale-embarquee.md) | Base PostgreSQL embarquée (dev et tests, sans Docker) | Proposé |

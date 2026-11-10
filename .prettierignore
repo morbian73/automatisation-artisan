@@ -7,6 +7,9 @@ node_modules/
 dist/
 coverage/
 .next/
+generated/
+.bdd-locale/
+backend/prisma/migrations/
 
 # La documentation Markdown est rédigée à la main : Prettier n'y touche pas.
 *.md
