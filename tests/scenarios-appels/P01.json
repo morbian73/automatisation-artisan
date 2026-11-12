@@ -1,0 +1,46 @@
+{
+  "id": "P01",
+  "titre": "Client qui raccroche après avoir donné son nom et son téléphone",
+  "appelant": null,
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "J’ai une fuite sous le lavabo",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "J’ai une fuite sous le lavabo"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "raccroche_client",
+    "transcription": "client : j’ai une fuite… (raccroche)",
+    "donnees_collectees": {
+      "nom": "M. Roux",
+      "telephone": "06 39 70 00 21"
+    }
+  },
+  "attendu": {
+    "issue": "abandon",
+    "categorie": "fuite",
+    "statut_demande": "a_rappeler",
+    "etiquette": "appel_interrompu",
+    "sms_artisan": ["appel interrompu", "M. Roux 06 39 70 00 21"],
+    "rdv_confirmes": 0
+  }
+}

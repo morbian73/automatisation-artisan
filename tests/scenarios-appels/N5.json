@@ -1,0 +1,71 @@
+{
+  "id": "N5",
+  "titre": "Client connu qui rappelle pour déplacer son rendez-vous",
+  "contexte": {
+    "rdv_existant": true
+  },
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "client_connu": {
+            "nom": "Mme Durand"
+          }
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Je voudrais déplacer mon rendez-vous",
+      "outil": "chercher_rdv_client",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["vendredi 13 novembre"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "arguments": {
+        "rendez_vous_a_deplacer_id": "$rdv_existant_id",
+        "preferences": {
+          "jours": [1]
+        }
+      },
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["lundi 16 novembre"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau1.jeton",
+        "client": {
+          "nom": "Mme Durand"
+        },
+        "rendez_vous_a_deplacer_id": "$rdv_existant_id"
+      },
+      "attendu": {
+        "etat": "confirme",
+        "donnees": {
+          "ancien_rendez_vous_annule": true
+        }
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : déplacer mon rendez-vous…"
+  },
+  "attendu": {
+    "issue": "rdv",
+    "rdv_confirmes": 1,
+    "rdv_chez": "artisan",
+    "sms_client": ["lundi 16 novembre"]
+  }
+}

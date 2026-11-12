@@ -1,0 +1,60 @@
+{
+  "id": "N3",
+  "titre": "Demande de devis pour refaire une salle de bain, Annecy",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Je voudrais un devis pour refaire entièrement ma salle de bain",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Je voudrais un devis pour refaire entièrement ma salle de bain"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "devis",
+          "urgence": false,
+          "prise_de_message_conseillee": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "prendre_message",
+      "arguments": {
+        "client": {
+          "nom": "M. Petit"
+        },
+        "commune": "Annecy",
+        "message": "Devis salle de bain complète, à rappeler en fin de journée",
+        "rappel_souhaite": "après 18 h"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "delai_rappel_oral": "dans la journée"
+        }
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : devis salle de bain…"
+  },
+  "attendu": {
+    "issue": "message",
+    "categorie": "devis",
+    "urgence": false,
+    "statut_demande": "a_rappeler",
+    "sms_artisan": ["message à rappeler", "M. Petit"],
+    "nb_sms_client": 0
+  }
+}

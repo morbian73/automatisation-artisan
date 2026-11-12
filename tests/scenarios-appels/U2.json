@@ -1,0 +1,76 @@
+{
+  "id": "U2",
+  "titre": "Odeur de gaz dans la cuisine",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Ça sent le gaz dans la cuisine",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Ça sent le gaz dans la cuisine"
+      },
+      "attendu": {
+        "etat": "danger_gaz",
+        "donnees": {
+          "niveau_urgence": "danger",
+          "rendez_vous_autorise": false
+        },
+        "message_contient": ["0 800 47 33 33", "112", "sortez du logement"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "rdv_non_autorise"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "un-creneau-quelconque",
+        "client": {
+          "nom": "M. Gaz"
+        }
+      },
+      "attendu": {
+        "etat": "jeton_expire"
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : ça sent le gaz"
+  },
+  "attendu": {
+    "issue": "message",
+    "urgence": true,
+    "statut_demande": "a_rappeler",
+    "sms_artisan": ["ALERTE GAZ"],
+    "rdv_confirmes": 0,
+    "nb_sms_client": 0
+  }
+}

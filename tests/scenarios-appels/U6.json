@@ -1,0 +1,97 @@
+{
+  "id": "U6",
+  "titre": "Urgence la nuit à 23 h, artisan non joignable",
+  "maintenant": "2026-11-12T23:00",
+  "contexte": {
+    "artisan_complet": true,
+    "transfert_actif": true,
+    "partenaires": 1
+  },
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Ça inonde la salle de bain, l’eau coule en continu",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Ça inonde la salle de bain, l’eau coule en continu"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "urgence": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "transferer_artisan",
+      "arguments": {
+        "motif": "urgence"
+      },
+      "attendu": {
+        "etat": "hors_horaires_transfert"
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "aucun_creneau",
+        "donnees": {
+          "partenaire_possible": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "chercher_partenaire",
+      "arguments": {
+        "consentement_transmission": true,
+        "client": {
+          "nom": "M. Nuit"
+        }
+      },
+      "attendu": {
+        "etat": "recherche_lancee",
+        "donnees": {
+          "delai_estime_min": 5,
+          "confirmation_autorisee": false
+        },
+        "message_exclut": ["C’est confirmé", " h "]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : ça inonde !"
+  },
+  "attendu": {
+    "issue": "mission",
+    "urgence": true,
+    "mission": "proposee",
+    "rdv_confirmes": 0,
+    "nb_sms_client": 0
+  }
+}

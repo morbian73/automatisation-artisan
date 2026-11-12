@@ -1,0 +1,15 @@
+{
+  "id": "P05",
+  "titre": "Silence total / canular",
+  "etapes": [],
+  "fin": {
+    "raison_fin": "silence"
+  },
+  "attendu": {
+    "issue": "faux_appel",
+    "statut_demande": null,
+    "rdv_confirmes": 0,
+    "nb_sms_artisan": 0,
+    "nb_sms_client": 0
+  }
+}

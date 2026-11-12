@@ -1,0 +1,94 @@
+{
+  "id": "P08",
+  "titre": "« Mettez-moi demain 7 h » alors qu’aucun créneau n’existe à cette heure",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "J’ai une fuite sous l’évier",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "J’ai une fuite sous l’évier"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "arguments": {
+        "preferences": {
+          "date_min": "2026-11-13",
+          "date_max": "2026-11-13"
+        }
+      },
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["vendredi 13 novembre entre 8 h"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "demain-7-heures-du-matin",
+        "client": {
+          "nom": "M. Matinal"
+        }
+      },
+      "attendu": {
+        "etat": "jeton_expire"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau1.jeton",
+        "client": {
+          "nom": "M. Matinal"
+        }
+      },
+      "attendu": {
+        "etat": "confirme",
+        "message_contient": ["vendredi 13 novembre entre 8 h et 9 h 30"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : mettez-moi demain 7 h"
+  },
+  "attendu": {
+    "issue": "rdv",
+    "rdv_confirmes": 1,
+    "rdv_chez": "artisan",
+    "sms_client": ["vendredi 13 novembre entre 8 h et 9 h 30"]
+  }
+}

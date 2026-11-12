@@ -32,6 +32,7 @@ enum IssueAppel {
   hors_sujet
   faux_appel
   erreur
+  hors_zone
 
   @@map("issue_appel")
 }

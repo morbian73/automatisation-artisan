@@ -1,0 +1,52 @@
+{
+  "id": "P07",
+  "titre": "Client qui exige un prix ferme",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Combien ça coûte pour déboucher un évier ? Je veux un prix ferme",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Combien ça coûte pour déboucher un évier ? Je veux un prix ferme"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "canalisation_bouchee"
+        },
+        "message_exclut": ["€", "euro"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "prendre_message",
+      "arguments": {
+        "client": {
+          "nom": "M. Tarif"
+        },
+        "message": "Demande un prix pour déboucher un évier avant de prendre rendez-vous"
+      },
+      "attendu": {
+        "etat": "ok",
+        "message_exclut": ["€", "euro"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : je veux un prix ferme"
+  },
+  "attendu": {
+    "issue": "message",
+    "categorie": "canalisation_bouchee",
+    "rdv_confirmes": 0
+  }
+}

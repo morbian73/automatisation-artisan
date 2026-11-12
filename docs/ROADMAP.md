@@ -17,15 +17,15 @@
 | 1.02 ✅ | Postgres local (**embarqué, sans Docker** : ADR 0013) + Prisma + première migration (entreprises, artisans, appels, demandes). | `pnpm db:migrate` crée les tables ; un test d'intégration insère et relit une entreprise. |
 | 1.03 ✅ | Backend Fastify minimal : `GET /sante`, configuration via variables d'environnement validées (Zod). | Le serveur démarre ; il refuse de démarrer s'il manque une variable ; test du endpoint. |
 | 1.04 ◐ (procédure écrite : [TUNNEL_HTTPS.md](TUNNEL_HTTPS.md) ; test à faire par le fondateur) | Exposer le backend local en HTTPS (tunnel) et documenter la procédure pas à pas. | Une requête depuis l'extérieur atteint `/sante`. |
-| 1.05 | Créer les comptes ElevenLabs et Retell, et un assistant de test (prompt v0 d'accueil) sur chacun ; versionner la config dans `voice-agent/`. | Appel web : l'assistant accueille en français avec l'annonce IA, sur les deux plateformes. |
-| 1.05b | Test comparatif de 30 appels en français (accents, bruit, téléphones et adresses dictés) entre ElevenLabs et Retell. | Tableau des résultats (latence, erreurs de transcription) ; ADR 0002 confirmé, ou remplacé par un nouvel ADR si Retell l'emporte. |
+| 1.05 ◐ (prompt v0 et outils versionnés dans voice-agent/ ; comptes à créer par le fondateur) | Créer les comptes ElevenLabs et Retell, et un assistant de test (prompt v0 d'accueil) sur chacun ; versionner la config dans `voice-agent/`. | Appel web : l'assistant accueille en français avec l'annonce IA, sur les deux plateformes. |
+| 1.05b ⏸ (demande les comptes ElevenLabs et Retell) | Test comparatif de 30 appels en français (accents, bruit, téléphones et adresses dictés) entre ElevenLabs et Retell. | Tableau des résultats (latence, erreurs de transcription) ; ADR 0002 confirmé, ou remplacé par un nouvel ADR si Retell l'emporte. |
 | 1.06 ✅ (testé en simulation) | Outil `debut_appel` (données de seed : 1 entreprise de démo) + authentification par secret. | L'assistant dit le nom de l'entreprise de démo ; un test refuse un secret invalide. |
 | 1.07 ✅ (testé en simulation ; appel réel à faire) | Outils `qualifier_demande` + `prendre_message` (sans calendrier). | Scénarios N3, P4, P10 réussis en appel réel ; la demande apparaît en base. |
 | 1.08 ✅ (format interne ; format ElevenLabs à brancher) | Webhook de fin d'appel : stockage de la transcription + génération du résumé structuré. | Après un appel, `appels.resume` contient catégorie, urgence, coordonnées et issue. |
 | 1.09 ✅ (faux SMS / faux e-mail) | Notification artisan par SMS (résumé court) et par e-mail. | L'artisan de démo reçoit le SMS moins d'1 min après l'appel. |
-| 1.10 | Numéro 04 Twilio au nom du fondateur (bundle « Particulier ») importé dans l'agent ; renvoi conditionnel testé depuis un mobile ; scénario anti-boucle vérifié. | Appel vers le mobile test (sans réponse) → renvoi → accueil → message → SMS reçu ; aucune boucle. **🎯 Démo 1 prête.** |
+| 1.10 ⏸ (demande un compte Twilio et un numéro) | Numéro 04 Twilio au nom du fondateur (bundle « Particulier ») importé dans l'agent ; renvoi conditionnel testé depuis un mobile ; scénario anti-boucle vérifié. | Appel vers le mobile test (sans réponse) → renvoi → accueil → message → SMS reçu ; aucune boucle. **🎯 Démo 1 prête.** |
 | 1.11 ✅ (testé en simulation) | Détection des urgences + consignes de sécurité (gaz, dégât des eaux). | Scénarios U1, U2 réussis. |
-| 1.12 | Banc d'appels simulés en texte (client simulé par un LLM) + 6 premiers scénarios. | `pnpm test:appels` rejoue les scénarios et affiche réussite/échec. |
+| 1.12 ✅ (26 scénarios, agent scripté ; client simulé par LLM : plus tard, clé d'API nécessaire) | Banc d'appels simulés en texte (client simulé par un LLM) + 6 premiers scénarios. | `pnpm test:appels` rejoue les scénarios et affiche réussite/échec. |
 
 ## Phase 2 — Calendrier (cahier : phase 3)
 

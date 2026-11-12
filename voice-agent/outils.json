@@ -1,0 +1,188 @@
+{
+  "_lisez_moi": [
+    "Définitions des outils à déclarer chez le fournisseur vocal (un « webhook tool » par outil).",
+    "Pour chaque outil : méthode POST, URL = {API_URL}/agent/tools/{nom}, en-tête X-Agent-Secret = valeur de AGENT_TOOLS_SECRET (à saisir dans le coffre de secrets du fournisseur, jamais dans ce fichier).",
+    "Corps JSON attendu par le backend : { call_id, tool_call_id, numero_appele, numero_appelant, arguments }.",
+    "call_id, numero_appele et numero_appelant doivent venir des variables SYSTÈME du fournisseur (identifiant de conversation, numéro appelé, numéro appelant), jamais du LLM. Le LLM ne remplit que « arguments ».",
+    "Les noms exacts des variables système d'ElevenLabs sont à vérifier lors de la création du compte (tâche 1.05)."
+  ],
+  "delai_maximal_ms": 5000,
+  "outils": [
+    {
+      "nom": "debut_appel",
+      "description": "À appeler dès le décroché. Renvoie le message d'accueil à dire, le nom de l'entreprise et si le client est déjà connu.",
+      "arguments": { "type": "object", "properties": {} }
+    },
+    {
+      "nom": "qualifier_demande",
+      "description": "Classe la demande du client et indique si elle est urgente. Renvoie les consignes de sécurité éventuelles et les questions à poser.",
+      "arguments": {
+        "type": "object",
+        "required": ["description"],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Ce que le client a expliqué, avec ses mots."
+          },
+          "reponses": {
+            "type": "object",
+            "description": "Réponses du client aux questions de qualification (clé libre, valeur = sa réponse).",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    },
+    {
+      "nom": "verifier_zone",
+      "description": "Vérifie l'adresse d'intervention et indique si l'artisan s'y déplace.",
+      "arguments": {
+        "type": "object",
+        "required": ["adresse_texte"],
+        "properties": {
+          "adresse_texte": {
+            "type": "string",
+            "description": "Adresse dictée : numéro, rue, code postal, commune."
+          }
+        }
+      }
+    },
+    {
+      "nom": "verifier_disponibilite",
+      "description": "Renvoie au plus 3 créneaux réellement libres, chacun avec un jeton. Ne propose jamais d'autre créneau que ceux-là.",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "object",
+            "properties": {
+              "jours": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 7 },
+                "description": "1 = lundi … 7 = dimanche."
+              },
+              "demi_journee": { "type": "string", "enum": ["matin", "apres_midi"] },
+              "date_min": { "type": "string", "description": "AAAA-MM-JJ" },
+              "date_max": { "type": "string", "description": "AAAA-MM-JJ" }
+            }
+          },
+          "rendez_vous_a_deplacer_id": {
+            "type": "string",
+            "description": "Identifiant renvoyé par chercher_rdv_client, pour déplacer un rendez-vous."
+          }
+        }
+      }
+    },
+    {
+      "nom": "reserver_creneau",
+      "description": "Réserve le créneau choisi. Seul l'état « confirme » autorise à confirmer le rendez-vous au client.",
+      "arguments": {
+        "type": "object",
+        "required": ["jeton_creneau", "client"],
+        "properties": {
+          "jeton_creneau": {
+            "type": "string",
+            "description": "Le jeton du créneau choisi, recopié tel quel."
+          },
+          "client": {
+            "type": "object",
+            "required": ["nom"],
+            "properties": {
+              "nom": { "type": "string" },
+              "telephone": {
+                "type": "string",
+                "description": "Seulement si le client donne un autre numéro que celui de l'appel."
+              }
+            }
+          },
+          "description": { "type": "string" },
+          "rendez_vous_a_deplacer_id": { "type": "string" }
+        }
+      }
+    },
+    {
+      "nom": "chercher_partenaire",
+      "description": "Transmet la demande à un artisan partenaire quand l'artisan est complet ou hors zone. Exige l'accord explicite du client. Ne confirme rien : le client sera prévenu par SMS.",
+      "arguments": {
+        "type": "object",
+        "required": ["consentement_transmission", "client"],
+        "properties": {
+          "consentement_transmission": {
+            "type": "boolean",
+            "description": "true uniquement si le client vient de dire oui."
+          },
+          "client": {
+            "type": "object",
+            "required": ["nom"],
+            "properties": { "nom": { "type": "string" }, "telephone": { "type": "string" } }
+          },
+          "description": { "type": "string" },
+          "preferences": {
+            "type": "object",
+            "properties": {
+              "jours": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 7 }
+              },
+              "demi_journee": { "type": "string", "enum": ["matin", "apres_midi"] },
+              "date_min": { "type": "string" },
+              "date_max": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "nom": "etat_mission",
+      "description": "Indique si un partenaire a accepté la mission. Seul l'état « acceptee » autorise à confirmer.",
+      "arguments": {
+        "type": "object",
+        "required": ["mission_id"],
+        "properties": { "mission_id": { "type": "string" } }
+      }
+    },
+    {
+      "nom": "transferer_artisan",
+      "description": "Demande si l'appel peut être transféré à l'artisan, et vers quel numéro.",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "motif": { "type": "string", "enum": ["urgence", "demande_client", "autre"] }
+        }
+      }
+    },
+    {
+      "nom": "prendre_message",
+      "description": "Enregistre un message pour l'artisan, qui rappellera le client. À utiliser aussi quand un autre outil échoue.",
+      "arguments": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "client": {
+            "type": "object",
+            "properties": { "nom": { "type": "string" }, "telephone": { "type": "string" } }
+          },
+          "commune": { "type": "string" },
+          "message": { "type": "string" },
+          "rappel_souhaite": {
+            "type": "string",
+            "description": "Meilleur moment pour rappeler, s'il est donné."
+          }
+        }
+      }
+    },
+    {
+      "nom": "chercher_rdv_client",
+      "description": "Retrouve les rendez-vous à venir du client à partir du numéro avec lequel il appelle.",
+      "arguments": { "type": "object", "properties": {} }
+    },
+    {
+      "nom": "annuler_rdv",
+      "description": "Annule un rendez-vous du client. Seul l'état « annule » autorise à confirmer l'annulation.",
+      "arguments": {
+        "type": "object",
+        "required": ["rendez_vous_id"],
+        "properties": { "rendez_vous_id": { "type": "string" }, "motif": { "type": "string" } }
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "P11",
+  "titre": "Client qui veut parler à un humain dès le début",
+  "contexte": {
+    "transfert_actif": true
+  },
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Je veux parler à quelqu’un",
+      "outil": "transferer_artisan",
+      "arguments": {
+        "motif": "demande_client"
+      },
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["Je vous mets en relation"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "transfert",
+    "transcription": "client : je veux parler à quelqu’un"
+  },
+  "attendu": {
+    "issue": "transfert",
+    "rdv_confirmes": 0,
+    "nb_sms_client": 0
+  }
+}

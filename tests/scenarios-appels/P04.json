@@ -1,0 +1,38 @@
+{
+  "id": "P04",
+  "titre": "Appel pour commander une pizza",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Bonjour, je voudrais commander une pizza quatre fromages",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Bonjour, je voudrais commander une pizza quatre fromages"
+      },
+      "attendu": {
+        "etat": "hors_sujet",
+        "message_contient": ["entreprise de plomberie"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : une pizza quatre fromages"
+  },
+  "attendu": {
+    "issue": "hors_sujet",
+    "categorie": null,
+    "statut_demande": null,
+    "rdv_confirmes": 0,
+    "nb_sms_artisan": 0,
+    "nb_sms_client": 0
+  }
+}

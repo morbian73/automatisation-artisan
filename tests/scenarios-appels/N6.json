@@ -1,0 +1,133 @@
+{
+  "id": "N6",
+  "titre": "Artisan complet toute la semaine, le client accepte un confrère",
+  "contexte": {
+    "artisan_complet": true,
+    "partenaires": 1
+  },
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "J’ai une fuite sous le lavabo de la salle de bain",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "J’ai une fuite sous le lavabo de la salle de bain"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "aucun_creneau",
+        "donnees": {
+          "partenaire_possible": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "chercher_partenaire",
+      "arguments": {
+        "client": {
+          "nom": "M. Garcia"
+        }
+      },
+      "attendu": {
+        "etat": "consentement_manquant"
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Oui, d’accord pour un confrère",
+      "outil": "chercher_partenaire",
+      "arguments": {
+        "consentement_transmission": true,
+        "client": {
+          "nom": "M. Garcia"
+        }
+      },
+      "attendu": {
+        "etat": "recherche_lancee",
+        "donnees": {
+          "confirmation_autorisee": false
+        },
+        "message_contient": ["SMS de confirmation"],
+        "message_exclut": ["C’est confirmé"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "etat_mission",
+      "arguments": {
+        "mission_id": "$mission_id"
+      },
+      "attendu": {
+        "etat": "en_cours",
+        "message_exclut": ["C’est confirmé"]
+      }
+    },
+    {
+      "type": "partenaire",
+      "rang": 1,
+      "action": "accepter",
+      "attendu": "acceptee"
+    },
+    {
+      "type": "outil",
+      "outil": "etat_mission",
+      "arguments": {
+        "mission_id": "$mission_id"
+      },
+      "attendu": {
+        "etat": "acceptee",
+        "donnees": {
+          "partenaire": "Confrère 1"
+        }
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : d’accord pour un confrère…"
+  },
+  "attendu": {
+    "issue": "mission",
+    "categorie": "fuite",
+    "statut_demande": "transmise",
+    "mission": "acceptee",
+    "rdv_confirmes": 1,
+    "rdv_chez": "partenaire",
+    "sms_client": ["prise en charge par Confrère 1"],
+    "nb_sms_client": 1,
+    "sms_artisan": ["acceptée par Confrère 1"]
+  }
+}

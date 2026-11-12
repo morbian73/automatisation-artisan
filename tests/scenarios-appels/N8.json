@@ -1,0 +1,106 @@
+{
+  "id": "N8",
+  "titre": "Numéro masqué : le client donne son numéro",
+  "appelant": null,
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "numero_appelant_connu": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "J’ai une fuite au niveau du compteur d’eau",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "J’ai une fuite au niveau du compteur d’eau"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "ok"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau1.jeton",
+        "client": {
+          "nom": "M. Masque"
+        }
+      },
+      "attendu": {
+        "etat": "telephone_manquant"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau1.jeton",
+        "client": {
+          "nom": "M. Masque",
+          "telephone": "06 12"
+        }
+      },
+      "attendu": {
+        "etat": "telephone_invalide"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau1.jeton",
+        "client": {
+          "nom": "M. Masque",
+          "telephone": "06 39 70 00 08"
+        }
+      },
+      "attendu": {
+        "etat": "confirme",
+        "donnees": {
+          "sms_envoye": true
+        }
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : mon numéro est le 06 39 70 00 08"
+  },
+  "attendu": {
+    "issue": "rdv",
+    "rdv_confirmes": 1,
+    "rdv_chez": "artisan"
+  }
+}

@@ -55,6 +55,21 @@ export function creerApp(deps: Dependances): FastifyInstance {
     }
   });
 
+  // Erreur imprévue : réponse neutre. Le détail (qui peut contenir des données personnelles)
+  // n'est ni renvoyé à l'appelant, ni écrit dans les journaux : seulement le type d'erreur.
+  app.setErrorHandler((erreur: Error & { statusCode?: number }, requete, reponse) => {
+    const code = erreur.statusCode ?? 500;
+    if (code >= 400 && code < 500) {
+      return reponse.code(code).send({ etat: 'requete_invalide' });
+    }
+    requete.log.error({ type: erreur.name, route: requete.routeOptions.url }, 'erreur interne');
+    if (deps.config.NODE_ENV === 'test') {
+      // En test uniquement, on garde le message pour comprendre l'échec.
+      return reponse.code(500).send({ etat: 'erreur', detail: erreur.message });
+    }
+    return reponse.code(500).send({ etat: 'erreur' });
+  });
+
   enregistrerRoutesAgent(app, deps);
   enregistrerRoutesAppels(app, deps);
   enregistrerRoutesMission(app, deps);

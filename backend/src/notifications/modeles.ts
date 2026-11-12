@@ -22,6 +22,7 @@ const LIBELLES_ISSUE: Record<string, string> = {
   transfert: 'appel transféré',
   abandon: 'appel interrompu, à rappeler',
   hors_sujet: 'hors sujet',
+  hors_zone: 'adresse hors zone',
   faux_appel: 'faux appel',
   erreur: 'erreur technique, à rappeler',
 };

@@ -1,0 +1,96 @@
+{
+  "id": "N6b",
+  "titre": "Artisan complet, le seul confrère refuse : aucun partenaire disponible",
+  "contexte": {
+    "artisan_complet": true,
+    "partenaires": 1
+  },
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "J’ai une fuite sous le lavabo de la salle de bain",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "J’ai une fuite sous le lavabo de la salle de bain"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "aucun_creneau"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "chercher_partenaire",
+      "arguments": {
+        "consentement_transmission": true,
+        "client": {
+          "nom": "Mme Leroy"
+        }
+      },
+      "attendu": {
+        "etat": "recherche_lancee"
+      }
+    },
+    {
+      "type": "partenaire",
+      "rang": 1,
+      "action": "refuser",
+      "attendu": "refusee"
+    },
+    {
+      "type": "outil",
+      "outil": "etat_mission",
+      "arguments": {
+        "mission_id": "$mission_id"
+      },
+      "attendu": {
+        "etat": "echec"
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : d’accord pour un confrère…"
+  },
+  "attendu": {
+    "issue": "mission",
+    "mission": "echec",
+    "statut_demande": "a_rappeler",
+    "rdv_confirmes": 0,
+    "sms_client": ["Aucun artisan n’est disponible"],
+    "nb_sms_client": 1,
+    "sms_artisan": ["Aucun partenaire disponible"]
+  }
+}

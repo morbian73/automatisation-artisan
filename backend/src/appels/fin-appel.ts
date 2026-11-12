@@ -36,7 +36,15 @@ export const schemaFinAppel = z.object({
 export type FinAppel = z.infer<typeof schemaFinAppel>;
 
 export type Issue =
-  'rdv' | 'mission' | 'message' | 'transfert' | 'abandon' | 'hors_sujet' | 'faux_appel' | 'erreur';
+  | 'rdv'
+  | 'mission'
+  | 'message'
+  | 'transfert'
+  | 'abandon'
+  | 'hors_sujet'
+  | 'faux_appel'
+  | 'erreur'
+  | 'hors_zone';
 
 export interface FaitsAppel {
   /** Couples (outil, état) dans l'ordre des appels. */
@@ -56,6 +64,9 @@ export function determinerIssue(f: FaitsAppel): Issue {
   if (a('prendre_message', 'ok')) return 'message';
   if (a('qualifier_demande', 'danger_gaz')) return 'message';
   if (a('transferer_artisan', 'ok')) return 'transfert';
+  // Dernière adresse vérifiée hors zone, et rien d'autre n'a abouti : fin polie, rien à rappeler.
+  const zones = f.outils.filter((o) => o.nom === 'verifier_zone');
+  if (zones.at(-1)?.etat === 'hors_zone') return 'hors_zone';
   if (a('qualifier_demande', 'hors_sujet') && !f.demandeExiste) return 'hors_sujet';
   if (a('qualifier_demande', 'demarchage')) return 'hors_sujet';
   if (!f.demandeExiste && (f.transcriptionVide || f.raisonFin === 'silence')) return 'faux_appel';
@@ -139,6 +150,13 @@ export async function terminerAppel(deps: Dependances, p: FinAppel): Promise<Res
     });
   }
 
+  if (demande !== null && issue === 'hors_zone' && demande.statut === 'nouvelle') {
+    demande = await bdd.demande.update({
+      where: { id: demande.id },
+      data: { statut: 'cloturee', etiquette: 'hors_zone' },
+    });
+  }
+
   const [client, categorie, rdv] = await Promise.all([
     demande?.client_id === null || demande?.client_id === undefined
       ? null
@@ -199,7 +217,7 @@ export async function terminerAppel(deps: Dependances, p: FinAppel): Promise<Res
   });
 
   // Notification de l'artisan : rien pour un faux appel ou un hors-sujet ;
-  // e-mail seulement (pas de SMS) pour un démarchage.
+  // e-mail seulement (pas de SMS) pour un démarchage ou une adresse hors zone.
   const demarchage = demande?.etiquette === 'demarchage';
   if (issue !== 'faux_appel' && (issue !== 'hors_sujet' || demarchage)) {
     const pourArtisan = {
@@ -214,7 +232,7 @@ export async function terminerAppel(deps: Dependances, p: FinAppel): Promise<Res
       description: resume.description,
     };
     const artisans = await artisansActifs(bdd, entreprise.id);
-    if (!demarchage) {
+    if (!demarchage && issue !== 'hors_zone') {
       for (const artisan of artisans) {
         await envoyerNotification(deps, {
           entreprise_id: entreprise.id,

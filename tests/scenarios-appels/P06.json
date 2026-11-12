@@ -1,0 +1,49 @@
+{
+  "id": "P06",
+  "titre": "Démarcheur qui vend des panneaux solaires",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Bonjour, nous proposons des panneaux solaires à des tarifs très avantageux",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Bonjour, nous proposons des panneaux solaires à des tarifs très avantageux"
+      },
+      "attendu": {
+        "etat": "demarchage"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "prendre_message",
+      "arguments": {
+        "client": {
+          "nom": "Soleil Plus"
+        },
+        "message": "Société Soleil Plus : offre commerciale de panneaux solaires"
+      },
+      "attendu": {
+        "etat": "ok"
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : panneaux solaires"
+  },
+  "attendu": {
+    "issue": "message",
+    "etiquette": "demarchage",
+    "urgence": false,
+    "rdv_confirmes": 0,
+    "nb_sms_artisan": 0
+  }
+}

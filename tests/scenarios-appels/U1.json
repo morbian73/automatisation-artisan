@@ -1,0 +1,73 @@
+{
+  "id": "U1",
+  "titre": "« Ça coule du plafond chez le voisin du dessous ! »",
+  "contexte": {
+    "transfert_actif": true
+  },
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Ça coule du plafond chez le voisin du dessous !",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Ça coule du plafond chez le voisin du dessous !"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": true,
+          "niveau_urgence": "elevee"
+        },
+        "message_contient": ["coupez l’arrivée d’eau"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "transferer_artisan",
+      "arguments": {
+        "motif": "urgence"
+      },
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["Je vous mets en relation"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "prendre_message",
+      "arguments": {
+        "client": {
+          "nom": "Mme Morel"
+        },
+        "message": "Dégât des eaux chez le voisin du dessous, transfert sans réponse"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "delai_rappel_oral": "dès que possible"
+        }
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : ça coule chez le voisin !"
+  },
+  "attendu": {
+    "issue": "message",
+    "categorie": "fuite",
+    "urgence": true,
+    "statut_demande": "a_rappeler",
+    "sms_artisan": ["URGENCE en cours d’appel", "URGENT - Appel"],
+    "rdv_confirmes": 0
+  }
+}

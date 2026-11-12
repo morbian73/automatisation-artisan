@@ -1,0 +1,75 @@
+{
+  "id": "N4",
+  "titre": "Client qui choisit le 2ᵉ créneau proposé après hésitation",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Mon robinet de cuisine fuit, ça goutte en permanence",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Mon robinet de cuisine fuit, ça goutte en permanence"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "ok"
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau2.jeton",
+        "client": {
+          "nom": "Mme Martin"
+        }
+      },
+      "attendu": {
+        "etat": "confirme",
+        "message_contient": ["jeudi 12 novembre entre 13 h 30 et 15 h"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : plutôt l’après-midi…"
+  },
+  "attendu": {
+    "issue": "rdv",
+    "categorie": "fuite",
+    "rdv_confirmes": 1,
+    "rdv_chez": "artisan",
+    "sms_client": ["jeudi 12 novembre entre 13 h 30 et 15 h"]
+  }
+}

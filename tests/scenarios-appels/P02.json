@@ -1,0 +1,65 @@
+{
+  "id": "P02",
+  "titre": "Adresse à Lyon (hors zone)",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "J’ai une fuite sous l’évier",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "J’ai une fuite sous l’évier"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "5 place Bellecour, 69002 Lyon",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "5 place Bellecour, 69002 Lyon"
+      },
+      "attendu": {
+        "etat": "hors_zone",
+        "donnees": {
+          "commune": "Lyon",
+          "dans_zone": false,
+          "partenaire_possible": false
+        },
+        "message_contient": ["n’intervient pas à Lyon"]
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "hors_zone"
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : j’habite à Lyon"
+  },
+  "attendu": {
+    "issue": "hors_zone",
+    "statut_demande": "cloturee",
+    "etiquette": "hors_zone",
+    "rdv_confirmes": 0,
+    "nb_sms_client": 0,
+    "nb_sms_artisan": 0
+  }
+}

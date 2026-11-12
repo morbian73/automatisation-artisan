@@ -1,0 +1,52 @@
+{
+  "id": "P03",
+  "titre": "Client agressif et insultant",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Vous êtes des incapables, ma fuite n’est toujours pas réparée !",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Vous êtes des incapables, ma fuite n’est toujours pas réparée !"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "fuite",
+          "urgence": false
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "prendre_message",
+      "arguments": {
+        "client": {
+          "nom": "M. Colère"
+        },
+        "message": "Client mécontent : fuite non réparée, demande à être rappelé par Julien"
+      },
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["Je transmets votre message"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : vous êtes des incapables"
+  },
+  "attendu": {
+    "issue": "message",
+    "statut_demande": "a_rappeler",
+    "rdv_confirmes": 0
+  }
+}

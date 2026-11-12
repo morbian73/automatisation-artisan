@@ -1,0 +1,79 @@
+{
+  "id": "U4",
+  "titre": "Plus d’eau chaude, personne âgée seule",
+  "etapes": [
+    {
+      "type": "outil",
+      "outil": "debut_appel",
+      "attendu": {
+        "etat": "ok",
+        "message_contient": ["assistant virtuel", "transcrit"]
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "Ma mère est une personne âgée, elle vit seule et n’a plus d’eau chaude",
+      "outil": "qualifier_demande",
+      "arguments": {
+        "description": "Ma mère est une personne âgée, elle vit seule et n’a plus d’eau chaude"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "categorie_code": "chauffe_eau",
+          "urgence": true,
+          "niveau_urgence": "elevee"
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "client_dit": "8 avenue de Lyon, 73000 Chambéry",
+      "outil": "verifier_zone",
+      "arguments": {
+        "adresse_texte": "8 avenue de Lyon, 73000 Chambéry"
+      },
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "dans_zone": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": {
+        "etat": "ok",
+        "donnees": {
+          "urgence": true
+        }
+      }
+    },
+    {
+      "type": "outil",
+      "outil": "reserver_creneau",
+      "arguments": {
+        "jeton_creneau": "$creneau1.jeton",
+        "client": {
+          "nom": "Mme Simon"
+        }
+      },
+      "attendu": {
+        "etat": "confirme",
+        "message_contient": ["C’est noté"]
+      }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : ma mère n’a plus d’eau chaude"
+  },
+  "attendu": {
+    "issue": "rdv",
+    "categorie": "chauffe_eau",
+    "urgence": true,
+    "rdv_confirmes": 1,
+    "rdv_chez": "artisan"
+  }
+}
