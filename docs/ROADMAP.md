@@ -19,28 +19,28 @@
 | 1.04 ◐ (procédure écrite : [TUNNEL_HTTPS.md](TUNNEL_HTTPS.md) ; test à faire par le fondateur) | Exposer le backend local en HTTPS (tunnel) et documenter la procédure pas à pas. | Une requête depuis l'extérieur atteint `/sante`. |
 | 1.05 | Créer les comptes ElevenLabs et Retell, et un assistant de test (prompt v0 d'accueil) sur chacun ; versionner la config dans `voice-agent/`. | Appel web : l'assistant accueille en français avec l'annonce IA, sur les deux plateformes. |
 | 1.05b | Test comparatif de 30 appels en français (accents, bruit, téléphones et adresses dictés) entre ElevenLabs et Retell. | Tableau des résultats (latence, erreurs de transcription) ; ADR 0002 confirmé, ou remplacé par un nouvel ADR si Retell l'emporte. |
-| 1.06 | Outil `debut_appel` (données de seed : 1 entreprise de démo) + authentification par secret. | L'assistant dit le nom de l'entreprise de démo ; un test refuse un secret invalide. |
-| 1.07 | Outils `qualifier_demande` + `prendre_message` (sans calendrier). | Scénarios N3, P4, P10 réussis en appel réel ; la demande apparaît en base. |
-| 1.08 | Webhook de fin d'appel : stockage de la transcription + génération du résumé structuré. | Après un appel, `appels.resume` contient catégorie, urgence, coordonnées et issue. |
-| 1.09 | Notification artisan par SMS (résumé court) et par e-mail. | L'artisan de démo reçoit le SMS moins d'1 min après l'appel. |
+| 1.06 ✅ (testé en simulation) | Outil `debut_appel` (données de seed : 1 entreprise de démo) + authentification par secret. | L'assistant dit le nom de l'entreprise de démo ; un test refuse un secret invalide. |
+| 1.07 ✅ (testé en simulation ; appel réel à faire) | Outils `qualifier_demande` + `prendre_message` (sans calendrier). | Scénarios N3, P4, P10 réussis en appel réel ; la demande apparaît en base. |
+| 1.08 ✅ (format interne ; format ElevenLabs à brancher) | Webhook de fin d'appel : stockage de la transcription + génération du résumé structuré. | Après un appel, `appels.resume` contient catégorie, urgence, coordonnées et issue. |
+| 1.09 ✅ (faux SMS / faux e-mail) | Notification artisan par SMS (résumé court) et par e-mail. | L'artisan de démo reçoit le SMS moins d'1 min après l'appel. |
 | 1.10 | Numéro 04 Twilio au nom du fondateur (bundle « Particulier ») importé dans l'agent ; renvoi conditionnel testé depuis un mobile ; scénario anti-boucle vérifié. | Appel vers le mobile test (sans réponse) → renvoi → accueil → message → SMS reçu ; aucune boucle. **🎯 Démo 1 prête.** |
-| 1.11 | Détection des urgences + consignes de sécurité (gaz, dégât des eaux). | Scénarios U1, U2 réussis. |
+| 1.11 ✅ (testé en simulation) | Détection des urgences + consignes de sécurité (gaz, dégât des eaux). | Scénarios U1, U2 réussis. |
 | 1.12 | Banc d'appels simulés en texte (client simulé par un LLM) + 6 premiers scénarios. | `pnpm test:appels` rejoue les scénarios et affiche réussite/échec. |
 
 ## Phase 2 — Calendrier (cahier : phase 3)
 
 | ID | Tâche | Terminé quand… |
 |---|---|---|
-| 2.01 | Tables horaires, indisponibilités, catégories, durées ; seed plomberie/chauffage. | Migration + tests de lecture. |
-| 2.02 | Fonction pure de calcul de créneaux (horaires − occupé − tampon, fuseau Europe/Paris). | Tests unitaires 1 à 4 de [TESTS.md](TESTS.md) au vert. |
-| 2.03 | OAuth Google Calendar (agenda de test) + stockage chiffré des jetons. | Connexion/déconnexion fonctionnelles ; jetons illisibles en base. |
-| 2.04 | Lecture freebusy Google branchée sur le calcul de créneaux. | Un événement créé à la main dans Google disparaît des créneaux proposés. |
-| 2.05 | Outil `verifier_disponibilite` avec jetons de créneau signés. | Scénario N1 : l'agent propose de vrais créneaux. |
-| 2.06 | Outil `reserver_creneau` : verrou + revérification + contrainte EXCLUDE + création de l'événement Google. | Test de concurrence (1 succès, 1 échec) ; l'événement apparaît dans Google. |
-| 2.07 | Outil `verifier_zone` (API Adresse / BAN + communes du pilote). | Scénario P2 (Lyon) refusé ; Chambéry accepté. |
-| 2.08 | SMS de confirmation au client après `confirme` uniquement. | Scénarios N1, N4 ; aucun SMS si la réservation échoue. |
-| 2.09 | `chercher_rdv_client` + `annuler_rdv` + déplacement. | Scénario N5. |
-| 2.10 | Rappel SMS la veille (pg-boss). | Rappel reçu à 18 h la veille (test avec horloge simulée). **🎯 Démo 2 : réservation réelle.** |
+| 2.01 ✅ | Tables horaires, indisponibilités, catégories, durées ; seed plomberie/chauffage. | Migration + tests de lecture. |
+| 2.02 ✅ | Fonction pure de calcul de créneaux (horaires − occupé − tampon, fuseau Europe/Paris). | Tests unitaires 1 à 4 de [TESTS.md](TESTS.md) au vert. |
+| 2.03 ◐ (chiffrement prêt ; OAuth Google à faire avec le fondateur) | OAuth Google Calendar (agenda de test) + stockage chiffré des jetons. | Connexion/déconnexion fonctionnelles ; jetons illisibles en base. |
+| 2.04 ◐ (branché sur le faux agenda local ; Google à brancher) | Lecture freebusy Google branchée sur le calcul de créneaux. | Un événement créé à la main dans Google disparaît des créneaux proposés. |
+| 2.05 ✅ | Outil `verifier_disponibilite` avec jetons de créneau signés. | Scénario N1 : l'agent propose de vrais créneaux. |
+| 2.06 ✅ (événement créé dans le faux agenda) | Outil `reserver_creneau` : verrou + revérification + contrainte EXCLUDE + création de l'événement Google. | Test de concurrence (1 succès, 1 échec) ; l'événement apparaît dans Google. |
+| 2.07 ✅ (faux géocodeur par défaut ; Géoplateforme disponible) | Outil `verifier_zone` (API Adresse / BAN + communes du pilote). | Scénario P2 (Lyon) refusé ; Chambéry accepté. |
+| 2.08 ✅ (faux SMS) | SMS de confirmation au client après `confirme` uniquement. | Scénarios N1, N4 ; aucun SMS si la réservation échoue. |
+| 2.09 ✅ | `chercher_rdv_client` + `annuler_rdv` + déplacement. | Scénario N5. |
+| 2.10 ✅ (logique testée avec horloge simulée) | Rappel SMS la veille (pg-boss). | Rappel reçu à 18 h la veille (test avec horloge simulée). **🎯 Démo 2 : réservation réelle.** |
 
 ## Phase 3 — Réseau de partenaires (cahier : phase 4)
 

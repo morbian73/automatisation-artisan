@@ -2,15 +2,21 @@
 // ce qui permet de tester les routes sans ouvrir de port (`app.inject`).
 import Fastify, { type FastifyInstance } from 'fastify';
 
-import type { Bdd } from './bdd/client.ts';
-import type { Config } from './config.ts';
+import { enregistrerRoutesAgent } from './agent/routes.ts';
+import { enregistrerRoutesAppels } from './appels/routes.ts';
+import type { Dependances } from './dependances.ts';
+import { enregistrerRoutesDev } from './dev/routes.ts';
 import { etatSante } from './sante.ts';
 import { CHEMINS_SENSIBLES } from './securite/masquage.ts';
 
-export interface Dependances {
-  config: Config;
-  bdd: Bdd;
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Corps brut de la requête, nécessaire pour vérifier la signature des webhooks. */
+    rawBody?: string;
+  }
 }
+
+export type { Dependances } from './dependances.ts';
 
 export function creerApp(deps: Dependances): FastifyInstance {
   const app = Fastify({
@@ -19,6 +25,24 @@ export function creerApp(deps: Dependances): FastifyInstance {
         ? false
         : // Pas de données personnelles en clair dans les journaux (règle 3 de CLAUDE.md).
           { level: deps.config.LOG_LEVEL, redact: [...CHEMINS_SENSIBLES] },
+    bodyLimit: 1_048_576,
+  });
+
+  // On garde le texte brut du JSON reçu (signature des webhooks), puis on le décode.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (requete, corps, fin) => {
+    const texte = typeof corps === 'string' ? corps : corps.toString('utf8');
+    requete.rawBody = texte;
+    if (texte.trim() === '') {
+      fin(null, {});
+      return;
+    }
+    try {
+      fin(null, JSON.parse(texte));
+    } catch {
+      const erreur = new Error('JSON invalide') as Error & { statusCode: number };
+      erreur.statusCode = 400;
+      fin(erreur, undefined);
+    }
   });
 
   app.get('/sante', async (_requete, reponse) => {
@@ -29,6 +53,11 @@ export function creerApp(deps: Dependances): FastifyInstance {
       return reponse.code(503).send({ statut: 'erreur', base_de_donnees: 'injoignable' });
     }
   });
+
+  enregistrerRoutesAgent(app, deps);
+  enregistrerRoutesAppels(app, deps);
+  // Routes « bac à sable » : jamais en production.
+  if (deps.config.NODE_ENV !== 'production') enregistrerRoutesDev(app, deps);
 
   return app;
 }

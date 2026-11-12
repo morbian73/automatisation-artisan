@@ -5,7 +5,13 @@ import path from 'node:path';
 
 import { creerApp } from './app.ts';
 import { creerBdd } from './bdd/client.ts';
+import { semerDemo, semerReferentiel } from './bdd/seed.ts';
+import { AgendaLocal } from './calendrier/agenda.ts';
+import { horlogeSysteme } from './commun/horloge.ts';
 import { chargerConfig, ErreurConfiguration, type Config } from './config.ts';
+import type { Dependances } from './dependances.ts';
+import { creerFournisseurEmail, creerFournisseurSms } from './fournisseurs/messagerie.ts';
+import { creerGeocodeur } from './geocodage/geocodeur.ts';
 
 const fichierEnv = path.join(import.meta.dirname, '..', '..', '.env');
 if (existsSync(fichierEnv)) process.loadEnvFile(fichierEnv);
@@ -24,8 +30,30 @@ try {
   throw erreur;
 }
 
+if (config.CALENDRIER_FOURNISSEUR !== 'faux') {
+  process.stderr.write(
+    '\nCALENDRIER_FOURNISSEUR=google n’est pas encore branché (tâches 2.03 et 2.04). ' +
+      'Utilisez « faux » dans .env.\n\n',
+  );
+  process.exit(1);
+}
+
 const bdd = creerBdd(config.DATABASE_URL);
-const app = creerApp({ config, bdd });
+const deps: Dependances = {
+  config,
+  bdd,
+  horloge: horlogeSysteme,
+  sms: creerFournisseurSms(config.SMS_FOURNISSEUR),
+  email: creerFournisseurEmail(config.EMAIL_FOURNISSEUR),
+  agenda: new AgendaLocal(bdd),
+  geocodeur: creerGeocodeur(config.GEOCODAGE_FOURNISSEUR, config.GEOCODAGE_URL),
+};
+
+// Référentiel (métiers, catégories) toujours à jour ; entreprises de démonstration en local seulement.
+if (config.NODE_ENV === 'development') await semerDemo(bdd);
+else await semerReferentiel(bdd);
+
+const app = creerApp(deps);
 
 const arreter = async (): Promise<void> => {
   await app.close();

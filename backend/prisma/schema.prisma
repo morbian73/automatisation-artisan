@@ -59,11 +59,17 @@ model Entreprise {
   cree_le           DateTime  @default(now()) @db.Timestamptz(3)
   modifie_le        DateTime  @updatedAt @db.Timestamptz(3)
   supprime_le       DateTime? @db.Timestamptz(3)
+  metier_id         String?   @db.Uuid
 
-  artisans Artisan[]
-  clients  Client[]
-  appels   Appel[]
-  demandes Demande[]
+  artisans      Artisan[]
+  clients       Client[]
+  appels        Appel[]
+  demandes      Demande[]
+  metier        Metier?              @relation(fields: [metier_id], references: [id])
+  numeros       NumeroTelephone[]
+  parametres    ParametresAssistant?
+  notifications Notification[]
+  rendez_vous   RendezVous[]
 
   @@map("entreprises")
 }
@@ -85,7 +91,14 @@ model Artisan {
   modifie_le       DateTime  @updatedAt @db.Timestamptz(3)
   supprime_le      DateTime? @db.Timestamptz(3)
 
-  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+  entreprise       Entreprise             @relation(fields: [entreprise_id], references: [id])
+  horaires         HoraireTravail[]
+  indisponibilites Indisponibilite[]
+  zones            ZoneIntervention[]
+  categories       ArtisanCategorie[]
+  connexion        ConnexionCalendrier?
+  agenda_local     EvenementAgendaLocal[]
+  rendez_vous      RendezVous[]
 
   @@index([entreprise_id])
   @@map("artisans")
@@ -107,8 +120,9 @@ model Client {
   modifie_le    DateTime  @updatedAt @db.Timestamptz(3)
   supprime_le   DateTime? @db.Timestamptz(3)
 
-  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
-  demandes   Demande[]
+  entreprise  Entreprise   @relation(fields: [entreprise_id], references: [id])
+  demandes    Demande[]
+  rendez_vous RendezVous[]
 
   @@unique([entreprise_id, telephone])
   @@map("clients")
@@ -133,8 +147,9 @@ model Appel {
   cree_le             DateTime    @default(now()) @db.Timestamptz(3)
   modifie_le          DateTime    @updatedAt @db.Timestamptz(3)
 
-  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+  entreprise Entreprise   @relation(fields: [entreprise_id], references: [id])
   demande    Demande?
+  outils     AppelOutil[]
 
   @@index([entreprise_id, debut])
   @@map("appels")
@@ -155,11 +170,303 @@ model Demande {
   consentement_transmission Boolean       @default(false)
   cree_le                   DateTime      @default(now()) @db.Timestamptz(3)
   modifie_le                DateTime      @updatedAt @db.Timestamptz(3)
+  categorie_id              String?       @db.Uuid
+  niveau_urgence            NiveauUrgence @default(aucune)
+  /// Marque libre : « demarchage », « adresse_a_confirmer », « appel_interrompu »…
+  etiquette                 String?
+  code_postal               String?
+  commune                   String?
+  latitude                  Float?
+  longitude                 Float?
+  rappel_souhaite           String?
+  notes                     String?
+  traitee_le                DateTime?     @db.Timestamptz(3)
 
-  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
-  appel      Appel?     @relation(fields: [appel_id], references: [id])
-  client     Client?    @relation(fields: [client_id], references: [id])
+  entreprise  Entreprise             @relation(fields: [entreprise_id], references: [id])
+  appel       Appel?                 @relation(fields: [appel_id], references: [id])
+  client      Client?                @relation(fields: [client_id], references: [id])
+  categorie   CategorieIntervention? @relation(fields: [categorie_id], references: [id])
+  rendez_vous RendezVous[]
 
   @@index([entreprise_id, statut])
   @@map("demandes")
+}
+
+// ───────────────────────── Référentiels (métiers et catégories) ─────────────────────────
+
+enum NiveauUrgence {
+  aucune
+  elevee
+  danger
+
+  @@map("niveau_urgence")
+}
+
+model Metier {
+  id    String  @id @default(uuid(7)) @db.Uuid
+  code  String  @unique
+  nom   String
+  actif Boolean @default(false)
+
+  categories  CategorieIntervention[]
+  entreprises Entreprise[]
+
+  @@map("metiers")
+}
+
+/// Catégorie d'intervention d'un métier (docs/FLUX_APPEL.md §4).
+model CategorieIntervention {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  metier_id        String  @db.Uuid
+  code             String  @unique
+  nom              String
+  duree_defaut_min Int
+  /// Questions de qualification (tableau de textes).
+  questions        Json    @default("[]")
+  actif            Boolean @default(true)
+
+  metier   Metier             @relation(fields: [metier_id], references: [id])
+  demandes Demande[]
+  artisans ArtisanCategorie[]
+
+  @@map("categories_intervention")
+}
+
+// ───────────────────────── Téléphonie et assistant ─────────────────────────
+
+/// Numéro attribué à une entreprise : c'est lui qui identifie l'entreprise pendant un appel.
+model NumeroTelephone {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  entreprise_id String   @db.Uuid
+  /// Format E.164 (+33…).
+  numero        String   @unique
+  fournisseur   String   @default("faux")
+  assistant_id  String?
+  actif         Boolean  @default(true)
+  cree_le       DateTime @default(now()) @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+
+  @@map("numeros_telephone")
+}
+
+model ParametresAssistant {
+  entreprise_id      String   @id @db.Uuid
+  assistant_actif    Boolean  @default(true)
+  message_accueil    String?
+  numero_transfert   String?
+  transfert_actif    Boolean  @default(false)
+  /// Plage horaire autorisée pour le transfert, « HH:mm » en heure de Paris.
+  transfert_debut    String   @default("08:00")
+  transfert_fin      String   @default("18:00")
+  partenaires_actifs Boolean  @default(true)
+  rappels_actifs     Boolean  @default(true)
+  /// Vrai : une demande de devis donne lieu à une prise de message plutôt qu'à une visite.
+  devis_en_message   Boolean  @default(true)
+  modifie_le         DateTime @updatedAt @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+
+  @@map("parametres_assistant")
+}
+
+/// Journal de chaque appel d'outil par l'agent vocal (débogage + idempotence).
+model AppelOutil {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  appel_id     String   @db.Uuid
+  tool_call_id String
+  nom          String
+  entree       Json
+  sortie       Json?
+  etat         String?
+  latence_ms   Int?
+  cree_le      DateTime @default(now()) @db.Timestamptz(3)
+
+  appel Appel @relation(fields: [appel_id], references: [id], onDelete: Cascade)
+
+  @@unique([appel_id, tool_call_id])
+  @@map("appel_outils")
+}
+
+enum CanalNotification {
+  sms
+  email
+
+  @@map("canal_notification")
+}
+
+enum StatutNotification {
+  en_attente
+  envoyee
+  echec
+
+  @@map("statut_notification")
+}
+
+/// SMS et e-mails envoyés. `destinataire` et `contenu` sont des données personnelles.
+model Notification {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  entreprise_id   String             @db.Uuid
+  canal           CanalNotification
+  destinataire    String
+  modele          String
+  sujet           String?
+  contenu         String
+  statut          StatutNotification @default(en_attente)
+  fournisseur     String
+  fournisseur_id  String?
+  erreur          String?
+  /// Empêche d'envoyer deux fois le même message (ex. « confirmation-rdv:<id> »).
+  cle_idempotence String?            @unique
+  appel_id        String?            @db.Uuid
+  demande_id      String?            @db.Uuid
+  rendez_vous_id  String?            @db.Uuid
+  mission_id      String?            @db.Uuid
+  cout_eur        Decimal?           @db.Decimal(10, 4)
+  cree_le         DateTime           @default(now()) @db.Timestamptz(3)
+  envoyee_le      DateTime?          @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+
+  @@index([entreprise_id, cree_le])
+  @@map("notifications")
+}
+
+// ───────────────────────── Calendrier ─────────────────────────
+
+/// Plage de travail hebdomadaire. `jour` : 1 = lundi … 7 = dimanche. Heures « HH:mm » (Paris).
+model HoraireTravail {
+  id         String @id @default(uuid(7)) @db.Uuid
+  artisan_id String @db.Uuid
+  jour       Int
+  debut      String
+  fin        String
+
+  artisan Artisan @relation(fields: [artisan_id], references: [id], onDelete: Cascade)
+
+  @@index([artisan_id])
+  @@map("horaires_travail")
+}
+
+model Indisponibilite {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  artisan_id String   @db.Uuid
+  debut      DateTime @db.Timestamptz(3)
+  fin        DateTime @db.Timestamptz(3)
+  motif      String?
+
+  artisan Artisan @relation(fields: [artisan_id], references: [id], onDelete: Cascade)
+
+  @@index([artisan_id, debut])
+  @@map("indisponibilites")
+}
+
+/// Zone d'un artisan : liste de communes (codes INSEE) et/ou centre + rayon.
+model ZoneIntervention {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  artisan_id       String   @db.Uuid
+  communes         String[]
+  centre_latitude  Float?
+  centre_longitude Float?
+  rayon_km         Float?
+
+  artisan Artisan @relation(fields: [artisan_id], references: [id], onDelete: Cascade)
+
+  @@index([artisan_id])
+  @@map("zones_intervention")
+}
+
+model ArtisanCategorie {
+  artisan_id   String @db.Uuid
+  categorie_id String @db.Uuid
+  /// Durée personnalisée ; sinon la durée par défaut de la catégorie.
+  duree_min    Int?
+
+  artisan   Artisan               @relation(fields: [artisan_id], references: [id], onDelete: Cascade)
+  categorie CategorieIntervention @relation(fields: [categorie_id], references: [id])
+
+  @@id([artisan_id, categorie_id])
+  @@map("artisan_categories")
+}
+
+enum EtatConnexion {
+  active
+  revoquee
+  erreur
+
+  @@map("etat_connexion")
+}
+
+/// Lien avec l'agenda de l'artisan. Les jetons OAuth sont chiffrés (AES-256-GCM).
+model ConnexionCalendrier {
+  id                             String        @id @default(uuid(7)) @db.Uuid
+  artisan_id                     String        @unique @db.Uuid
+  /// « faux » (agenda local de démonstration) ou « google ».
+  fournisseur                    String
+  agenda_id                      String?
+  jeton_acces_chiffre            String?
+  jeton_rafraichissement_chiffre String?
+  expire_le                      DateTime?     @db.Timestamptz(3)
+  etat                           EtatConnexion @default(active)
+  cree_le                        DateTime      @default(now()) @db.Timestamptz(3)
+  modifie_le                     DateTime      @updatedAt @db.Timestamptz(3)
+
+  artisan Artisan @relation(fields: [artisan_id], references: [id], onDelete: Cascade)
+
+  @@map("connexions_calendrier")
+}
+
+/// Faux « Google Agenda » : événements de l'agenda personnel de l'artisan, stockés chez nous.
+/// Sert au développement et aux démonstrations tant que Google n'est pas branché.
+model EvenementAgendaLocal {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  artisan_id String   @db.Uuid
+  debut      DateTime @db.Timestamptz(3)
+  fin        DateTime @db.Timestamptz(3)
+  titre      String
+  cree_le    DateTime @default(now()) @db.Timestamptz(3)
+
+  artisan Artisan @relation(fields: [artisan_id], references: [id], onDelete: Cascade)
+
+  @@index([artisan_id, debut])
+  @@map("agenda_local_evenements")
+}
+
+enum StatutRendezVous {
+  confirme
+  annule
+  termine
+
+  @@map("statut_rendez_vous")
+}
+
+/// Créneau réservé chez un artisan. Une contrainte EXCLUDE (ajoutée en SQL dans la migration)
+/// interdit deux rendez-vous confirmés qui se chevauchent pour le même artisan.
+model RendezVous {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  /// Entreprise de l'artisan qui réalise le rendez-vous.
+  entreprise_id    String           @db.Uuid
+  artisan_id       String           @db.Uuid
+  demande_id       String?          @db.Uuid
+  client_id        String?          @db.Uuid
+  debut            DateTime         @db.Timestamptz(3)
+  fin              DateTime         @db.Timestamptz(3)
+  statut           StatutRendezVous @default(confirme)
+  adresse          String?
+  /// Identifiant de l'événement dans l'agenda externe (Google ou agenda local).
+  google_event_id  String?
+  rappel_envoye_le DateTime?        @db.Timestamptz(3)
+  annule_le        DateTime?        @db.Timestamptz(3)
+  motif_annulation String?
+  cree_le          DateTime         @default(now()) @db.Timestamptz(3)
+  modifie_le       DateTime         @updatedAt @db.Timestamptz(3)
+
+  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
+  artisan    Artisan    @relation(fields: [artisan_id], references: [id])
+  demande    Demande?   @relation(fields: [demande_id], references: [id])
+  client     Client?    @relation(fields: [client_id], references: [id])
+
+  @@index([artisan_id, debut])
+  @@index([entreprise_id, debut])
+  @@map("rendez_vous")
 }
