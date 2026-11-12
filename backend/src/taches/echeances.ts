@@ -7,6 +7,7 @@ import { DateTime } from 'luxon';
 import { libelleOral } from '../calendrier/creneaux.ts';
 import { estMobileFrancais } from '../commun/telephone.ts';
 import type { Dependances } from '../dependances.ts';
+import { traiterEcheancesMissions, type BilanMissions } from '../dispatch/moteur.ts';
 import { smsRappelVeille } from '../notifications/modeles.ts';
 import { envoyerNotification } from '../notifications/service.ts';
 
@@ -63,9 +64,11 @@ export async function envoyerRappelsVeille(deps: Dependances): Promise<number> {
 
 export interface BilanEcheances {
   rappels: number;
+  missions: BilanMissions;
 }
 
 /** Point d'entrée unique du planificateur. */
 export async function traiterEcheances(deps: Dependances): Promise<BilanEcheances> {
-  return { rappels: await envoyerRappelsVeille(deps) };
+  const missions = await traiterEcheancesMissions(deps);
+  return { rappels: await envoyerRappelsVeille(deps), missions };
 }

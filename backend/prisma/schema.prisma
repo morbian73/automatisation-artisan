@@ -61,15 +61,18 @@ model Entreprise {
   supprime_le       DateTime? @db.Timestamptz(3)
   metier_id         String?   @db.Uuid
 
-  artisans      Artisan[]
-  clients       Client[]
-  appels        Appel[]
-  demandes      Demande[]
-  metier        Metier?              @relation(fields: [metier_id], references: [id])
-  numeros       NumeroTelephone[]
-  parametres    ParametresAssistant?
-  notifications Notification[]
-  rendez_vous   RendezVous[]
+  artisans                Artisan[]
+  clients                 Client[]
+  appels                  Appel[]
+  demandes                Demande[]
+  metier                  Metier?              @relation(fields: [metier_id], references: [id])
+  numeros                 NumeroTelephone[]
+  parametres              ParametresAssistant?
+  notifications           Notification[]
+  rendez_vous             RendezVous[]
+  partenariats_apporteur  Partenariat[]        @relation("partenariats_apporteur")
+  partenariats_partenaire Partenariat[]        @relation("partenariats_partenaire")
+  missions                Mission[]
 
   @@map("entreprises")
 }
@@ -99,6 +102,7 @@ model Artisan {
   connexion        ConnexionCalendrier?
   agenda_local     EvenementAgendaLocal[]
   rendez_vous      RendezVous[]
+  sollicitations   Sollicitation[]
 
   @@index([entreprise_id])
   @@map("artisans")
@@ -187,6 +191,7 @@ model Demande {
   client      Client?                @relation(fields: [client_id], references: [id])
   categorie   CategorieIntervention? @relation(fields: [categorie_id], references: [id])
   rendez_vous RendezVous[]
+  mission     Mission?
 
   @@index([entreprise_id, statut])
   @@map("demandes")
@@ -228,6 +233,7 @@ model CategorieIntervention {
   metier   Metier             @relation(fields: [metier_id], references: [id])
   demandes Demande[]
   artisans ArtisanCategorie[]
+  missions Mission[]
 
   @@map("categories_intervention")
 }
@@ -461,12 +467,211 @@ model RendezVous {
   cree_le          DateTime         @default(now()) @db.Timestamptz(3)
   modifie_le       DateTime         @updatedAt @db.Timestamptz(3)
 
-  entreprise Entreprise @relation(fields: [entreprise_id], references: [id])
-  artisan    Artisan    @relation(fields: [artisan_id], references: [id])
-  demande    Demande?   @relation(fields: [demande_id], references: [id])
-  client     Client?    @relation(fields: [client_id], references: [id])
+  entreprise   Entreprise    @relation(fields: [entreprise_id], references: [id])
+  artisan      Artisan       @relation(fields: [artisan_id], references: [id])
+  demande      Demande?      @relation(fields: [demande_id], references: [id])
+  client       Client?       @relation(fields: [client_id], references: [id])
+  mission      Mission?
+  intervention Intervention?
 
   @@index([artisan_id, debut])
   @@index([entreprise_id, debut])
   @@map("rendez_vous")
+}
+
+// ───────────────────────── Réseau de partenaires ─────────────────────────
+
+enum StatutPartenariat {
+  invite
+  actif
+  suspendu
+  refuse
+
+  @@map("statut_partenariat")
+}
+
+/// Relation entre deux entreprises : l'« apporteur » transmet des missions au « partenaire ».
+/// Une contrainte SQL interdit apporteur = partenaire.
+model Partenariat {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  apporteur_id    String            @db.Uuid
+  partenaire_id   String            @db.Uuid
+  /// Commission d'apport d'affaires, en pourcentage du montant HT (ex. 10.00).
+  taux_commission Decimal           @db.Decimal(5, 2)
+  /// 1 = partenaire favori … 5 = dernier recours.
+  priorite        Int               @default(3)
+  statut          StatutPartenariat @default(invite)
+  /// Blocage explicite par l'apporteur (filtre F7).
+  bloque          Boolean           @default(false)
+  invite_le       DateTime          @default(now()) @db.Timestamptz(3)
+  accepte_le      DateTime?         @db.Timestamptz(3)
+  modifie_le      DateTime          @updatedAt @db.Timestamptz(3)
+
+  apporteur      Entreprise      @relation("partenariats_apporteur", fields: [apporteur_id], references: [id])
+  partenaire     Entreprise      @relation("partenariats_partenaire", fields: [partenaire_id], references: [id])
+  missions       Mission[]
+  sollicitations Sollicitation[]
+
+  @@unique([apporteur_id, partenaire_id])
+  @@index([partenaire_id])
+  @@map("partenariats")
+}
+
+enum StatutMission {
+  recherche
+  proposee
+  acceptee
+  realisee
+  annulee
+  echec
+
+  @@map("statut_mission")
+}
+
+/// Demande transmise au réseau de partenaires (docs/MOTEUR_DISPATCH.md §6).
+model Mission {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  /// Entreprise qui apporte l'affaire.
+  entreprise_id  String        @db.Uuid
+  demande_id     String        @unique @db.Uuid
+  categorie_id   String        @db.Uuid
+  /// Renseigné quand un partenaire a accepté.
+  partenariat_id String?       @db.Uuid
+  rendez_vous_id String?       @unique @db.Uuid
+  urgence        Boolean       @default(false)
+  statut         StatutMission @default(recherche)
+  /// Fenêtre souhaitée par le client.
+  fenetre_debut  DateTime      @db.Timestamptz(3)
+  fenetre_fin    DateTime      @db.Timestamptz(3)
+  /// Préférences du client : { jours?: number[], demi_journee?: "matin" | "apres_midi" }.
+  preferences    Json?
+  lancee_le      DateTime      @db.Timestamptz(3)
+  /// Sans acceptation à cette date, la mission passe en « echec ».
+  echeance_le    DateTime      @db.Timestamptz(3)
+  terminee_le    DateTime?     @db.Timestamptz(3)
+  cree_le        DateTime      @default(now()) @db.Timestamptz(3)
+  modifie_le     DateTime      @updatedAt @db.Timestamptz(3)
+
+  entreprise     Entreprise            @relation(fields: [entreprise_id], references: [id])
+  demande        Demande               @relation(fields: [demande_id], references: [id])
+  categorie      CategorieIntervention @relation(fields: [categorie_id], references: [id])
+  partenariat    Partenariat?          @relation(fields: [partenariat_id], references: [id])
+  rendez_vous    RendezVous?           @relation(fields: [rendez_vous_id], references: [id])
+  sollicitations Sollicitation[]
+  evenements     MissionEvenement[]
+  commission     Commission?
+
+  @@index([entreprise_id, statut])
+  @@index([statut, echeance_le])
+  @@map("missions")
+}
+
+enum ReponseSollicitation {
+  en_attente
+  acceptee
+  refusee
+  expiree
+  annulee
+
+  @@map("reponse_sollicitation")
+}
+
+/// Proposition d'une mission à un partenaire. Seul le HASH du jeton du lien est stocké.
+model Sollicitation {
+  id                       String               @id @default(uuid(7)) @db.Uuid
+  mission_id               String               @db.Uuid
+  partenariat_id           String               @db.Uuid
+  entreprise_partenaire_id String               @db.Uuid
+  artisan_id               String               @db.Uuid
+  rang                     Int
+  creneau_debut            DateTime             @db.Timestamptz(3)
+  creneau_fin              DateTime             @db.Timestamptz(3)
+  /// Moment prévu de l'envoi (7 h le lendemain si la mission est lancée la nuit, hors urgence).
+  envoi_le                 DateTime             @db.Timestamptz(3)
+  envoyee_le               DateTime?            @db.Timestamptz(3)
+  expire_le                DateTime             @db.Timestamptz(3)
+  reponse                  ReponseSollicitation @default(en_attente)
+  motif_refus              String?
+  jeton_hash               String               @unique
+  repondu_le               DateTime?            @db.Timestamptz(3)
+  cree_le                  DateTime             @default(now()) @db.Timestamptz(3)
+
+  mission     Mission     @relation(fields: [mission_id], references: [id], onDelete: Cascade)
+  partenariat Partenariat @relation(fields: [partenariat_id], references: [id])
+  artisan     Artisan     @relation(fields: [artisan_id], references: [id])
+
+  @@index([mission_id])
+  @@index([reponse, expire_le])
+  @@index([entreprise_partenaire_id, reponse])
+  @@map("sollicitations")
+}
+
+/// Journal immuable des transitions d'une mission (audit, litiges de commission).
+model MissionEvenement {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  mission_id  String   @db.Uuid
+  type        String
+  de_statut   String?
+  vers_statut String?
+  details     Json?
+  cree_le     DateTime @default(now()) @db.Timestamptz(3)
+
+  mission Mission @relation(fields: [mission_id], references: [id], onDelete: Cascade)
+
+  @@index([mission_id, cree_le])
+  @@map("mission_evenements")
+}
+
+enum StatutCommission {
+  prevue
+  due
+  payee
+  annulee
+
+  @@map("statut_commission")
+}
+
+/// Commission d'apport d'affaires : SUIVI uniquement, aucun paiement automatique (PRD §6).
+model Commission {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  mission_id     String           @unique @db.Uuid
+  apporteur_id   String           @db.Uuid
+  partenaire_id  String           @db.Uuid
+  taux           Decimal          @db.Decimal(5, 2)
+  montant_ht_eur Decimal?         @db.Decimal(10, 2)
+  montant_eur    Decimal?         @db.Decimal(10, 2)
+  statut         StatutCommission @default(prevue)
+  due_le         DateTime?        @db.Timestamptz(3)
+  payee_le       DateTime?        @db.Timestamptz(3)
+  cree_le        DateTime         @default(now()) @db.Timestamptz(3)
+  modifie_le     DateTime         @updatedAt @db.Timestamptz(3)
+
+  mission Mission @relation(fields: [mission_id], references: [id])
+
+  @@index([apporteur_id, statut])
+  @@index([partenaire_id, statut])
+  @@map("commissions")
+}
+
+enum StatutIntervention {
+  realisee
+  non_realisee
+
+  @@map("statut_intervention")
+}
+
+/// Réalisation effective d'un rendez-vous, déclarée par l'artisan qui l'a assuré.
+model Intervention {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  rendez_vous_id     String             @unique @db.Uuid
+  statut             StatutIntervention
+  montant_ht_declare Decimal?           @db.Decimal(10, 2)
+  /// Vrai quand le client a payé l'artisan (déclaratif).
+  paye               Boolean            @default(false)
+  declaree_le        DateTime           @default(now()) @db.Timestamptz(3)
+  modifie_le         DateTime           @updatedAt @db.Timestamptz(3)
+
+  rendez_vous RendezVous @relation(fields: [rendez_vous_id], references: [id])
+
+  @@map("interventions")
 }

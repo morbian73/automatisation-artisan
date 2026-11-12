@@ -8,6 +8,7 @@ import {
   verifierDisponibilite,
   verifierZone,
 } from './calendrier.ts';
+import { chercherPartenaire, etatMission } from './partenaires.ts';
 
 const LISTE: readonly Outil[] = [
   debutAppel,
@@ -19,6 +20,8 @@ const LISTE: readonly Outil[] = [
   reserver,
   chercherRdvClient,
   annulerRdv,
+  chercherPartenaire,
+  etatMission,
 ];
 
 export const OUTILS: ReadonlyMap<string, Outil> = new Map(LISTE.map((o) => [o.nom, o]));

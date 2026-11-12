@@ -150,7 +150,7 @@ export const verifierZone = definirOutil({
     if (!dansZone) {
       const partenaire =
         (ctx.parametres?.partenaires_actifs ?? true) &&
-        (await partenairePossible(ctx.deps, ctx.entreprise.id, lieu));
+        (await partenairePossible(ctx.deps, ctx.entreprise.id, lieu, existante?.categorie_id));
       return {
         etat: 'hors_zone',
         message_agent:
@@ -306,7 +306,7 @@ export const verifierDisponibilite = definirOutil({
         donnees: {
           partenaire_possible:
             (ctx.parametres?.partenaires_actifs ?? true) &&
-            (await partenairePossible(ctx.deps, ctx.entreprise.id, lieu)),
+            (await partenairePossible(ctx.deps, ctx.entreprise.id, lieu, categorie.id)),
         },
       };
     }
@@ -370,7 +370,7 @@ export const verifierDisponibilite = definirOutil({
     if (choisis.length === 0) {
       const partenaire =
         (ctx.parametres?.partenaires_actifs ?? true) &&
-        (await partenairePossible(ctx.deps, ctx.entreprise.id, lieu));
+        (await partenairePossible(ctx.deps, ctx.entreprise.id, lieu, categorie.id));
       return {
         etat: 'aucun_creneau',
         message_agent:

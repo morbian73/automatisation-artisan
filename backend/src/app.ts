@@ -6,6 +6,7 @@ import { enregistrerRoutesAgent } from './agent/routes.ts';
 import { enregistrerRoutesAppels } from './appels/routes.ts';
 import type { Dependances } from './dependances.ts';
 import { enregistrerRoutesDev } from './dev/routes.ts';
+import { enregistrerRoutesMission } from './dispatch/routes.ts';
 import { etatSante } from './sante.ts';
 import { CHEMINS_SENSIBLES } from './securite/masquage.ts';
 
@@ -56,6 +57,7 @@ export function creerApp(deps: Dependances): FastifyInstance {
 
   enregistrerRoutesAgent(app, deps);
   enregistrerRoutesAppels(app, deps);
+  enregistrerRoutesMission(app, deps);
   // Routes « bac à sable » : jamais en production.
   if (deps.config.NODE_ENV !== 'production') enregistrerRoutesDev(app, deps);
 

@@ -46,16 +46,16 @@
 
 | ID | Tâche | Terminé quand… |
 |---|---|---|
-| 3.01 | Tables partenariats, missions, sollicitations, événements, commissions. | Migration + contraintes testées. |
-| 3.02 | Invitation et acceptation d'un partenariat (API, sans interface). | Test : invitation → acceptation → partenariat actif. |
-| 3.03 | Filtrage des candidats F1–F7 (fonction pure). | Tests unitaires de chaque critère. |
-| 3.04 | Score et ordre de sollicitation. | Tests unitaires de l'ordre. |
-| 3.05 | Outil `chercher_partenaire` + création de la mission + première sollicitation par SMS. | Scénario N6 jusqu'à la réception du SMS par le partenaire de test. |
-| 3.06 | Page mission `/m/{jeton}` (accepter/refuser) avec vérification du créneau dans la même transaction. | Acceptation → RDV dans l'agenda du partenaire ; double clic → une seule acceptation. |
-| 3.07 | Expiration des délais et passage au suivant (pg-boss). | Test avec horloge simulée : refus / expiration → partenaire suivant → échec final. |
-| 3.08 | Notifications : client (confirmation), apporteur, partenaire ; SMS d'échec. | Scénarios N6 et « aucun partenaire » complets. |
-| 3.09 | Outil `etat_mission` et formulations d'attente de l'agent. | Aucune confirmation orale avant `acceptee` (scénario simulé). |
-| 3.10 | Commission : création `prevue`, passage `due` à la déclaration « réalisée + payée ». | Tests de calcul et de transitions. **🎯 Démo 3 : parcours partenaire.** |
+| 3.01 ✅ | Tables partenariats, missions, sollicitations, événements, commissions. | Migration + contraintes testées. |
+| 3.02 ✅ (fonctions testées ; routes HTTP avec le dashboard, Phase 4) | Invitation et acceptation d'un partenariat (API, sans interface). | Test : invitation → acceptation → partenariat actif. |
+| 3.03 ✅ | Filtrage des candidats F1–F7 (fonction pure). | Tests unitaires de chaque critère. |
+| 3.04 ✅ | Score et ordre de sollicitation. | Tests unitaires de l'ordre. |
+| 3.05 ✅ (faux SMS) | Outil `chercher_partenaire` + création de la mission + première sollicitation par SMS. | Scénario N6 jusqu'à la réception du SMS par le partenaire de test. |
+| 3.06 ✅ (page servie par le backend ; RDV dans le faux agenda) | Page mission `/m/{jeton}` (accepter/refuser) avec vérification du créneau dans la même transaction. | Acceptation → RDV dans l'agenda du partenaire ; double clic → une seule acceptation. |
+| 3.07 ✅ (logique testée avec horloge simulée) | Expiration des délais et passage au suivant (pg-boss). | Test avec horloge simulée : refus / expiration → partenaire suivant → échec final. |
+| 3.08 ✅ (faux SMS) | Notifications : client (confirmation), apporteur, partenaire ; SMS d'échec. | Scénarios N6 et « aucun partenaire » complets. |
+| 3.09 ✅ | Outil `etat_mission` et formulations d'attente de l'agent. | Aucune confirmation orale avant `acceptee` (scénario simulé). |
+| 3.10 ✅ | Commission : création `prevue`, passage `due` à la déclaration « réalisée + payée ». | Tests de calcul et de transitions. **🎯 Démo 3 : parcours partenaire.** |
 
 ## Phase 4 — Dashboard (cahier : phase 5)
 
