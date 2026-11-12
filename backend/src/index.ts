@@ -12,6 +12,7 @@ import { chargerConfig, ErreurConfiguration, type Config } from './config.ts';
 import type { Dependances } from './dependances.ts';
 import { creerFournisseurEmail, creerFournisseurSms } from './fournisseurs/messagerie.ts';
 import { creerGeocodeur } from './geocodage/geocodeur.ts';
+import { demarrerPlanificateur, type Planificateur } from './taches/planificateur.ts';
 
 const fichierEnv = path.join(import.meta.dirname, '..', '..', '.env');
 if (existsSync(fichierEnv)) process.loadEnvFile(fichierEnv);
@@ -55,7 +56,20 @@ else await semerReferentiel(bdd);
 
 const app = creerApp(deps);
 
+// Tâches périodiques (rappels, délais des missions, purges). Si pg-boss ne démarre pas,
+// le serveur fonctionne quand même : seules les tâches différées sont suspendues.
+let planificateur: Planificateur | undefined;
+try {
+  planificateur = await demarrerPlanificateur(deps, app.log);
+} catch (erreur) {
+  app.log.error(
+    { type: erreur instanceof Error ? erreur.name : 'inconnue' },
+    'planificateur non démarré : rappels et délais des missions suspendus',
+  );
+}
+
 const arreter = async (): Promise<void> => {
+  await planificateur?.arreter();
   await app.close();
   await bdd.$disconnect();
   process.exit(0);

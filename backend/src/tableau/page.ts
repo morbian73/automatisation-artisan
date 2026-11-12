@@ -1,0 +1,292 @@
+// Tableau de bord PROVISOIRE, servi directement par le backend (http://127.0.0.1:4000/app).
+// Une page HTML + un script, sans outil de construction : de quoi consulter et piloter
+// l'essentiel dès maintenant. Le vrai dashboard Next.js (ADR 0001, tâche 4.01) reste à faire ;
+// il utilisera exactement la même API. Voir ADR 0014.
+//
+// Sécurité : toutes les données sont insérées avec `textContent` (jamais de HTML construit à
+// partir de données), et la page est servie avec une politique CSP stricte.
+import type { FastifyInstance } from 'fastify';
+
+const HTML = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Secrétaire IA — tableau de bord</title>
+<link rel="stylesheet" href="/app/style.css">
+</head><body>
+<header><strong>Secrétaire IA</strong> <span id="qui"></span>
+<button id="deconnexion" hidden>Se déconnecter</button></header>
+<nav id="onglets" hidden></nav>
+<main id="contenu"><p>Chargement…</p></main>
+<script src="/app/app.js"></script>
+</body></html>`;
+
+const CSS = `
+*{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
+header{background:#12355b;color:#fff;padding:.7rem 1rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+header span{opacity:.85;font-size:.9rem;flex:1}
+nav{display:flex;gap:.25rem;overflow-x:auto;background:#fff;border-bottom:1px solid #d9dde3;padding:.4rem .5rem}
+nav button{background:none;border:0;padding:.55rem .8rem;border-radius:.5rem;font-size:.95rem;white-space:nowrap;cursor:pointer}
+nav button.actif{background:#12355b;color:#fff}
+main{max-width:60rem;margin:0 auto;padding:1rem}
+.carte{background:#fff;border-radius:.75rem;padding:.9rem 1rem;margin:0 0 .75rem;box-shadow:0 1px 2px #0001}
+.carte h3{margin:0 0 .35rem;font-size:1rem} .carte p{margin:.2rem 0}
+.gris{color:#5c6470;font-size:.88rem} .urgent{color:#b42318;font-weight:700}
+.puce{display:inline-block;background:#e4e7ec;border-radius:1rem;padding:.1rem .6rem;font-size:.8rem;margin-right:.3rem}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem}
+.chiffres .carte strong{display:block;font-size:1.7rem}
+button.action,input[type=submit]{background:#0b6e4f;color:#fff;border:0;border-radius:.5rem;padding:.55rem .9rem;font-size:.95rem;cursor:pointer;margin:.3rem .3rem 0 0}
+button.secondaire{background:#e4e7ec;color:#1c1e21}
+header button{background:#ffffff22;color:#fff;border:0;border-radius:.5rem;padding:.4rem .7rem;cursor:pointer}
+label{display:block;margin:.6rem 0 .2rem;font-size:.9rem} input,select,textarea{width:100%;padding:.55rem;border:1px solid #c5cad3;border-radius:.5rem;font-size:1rem}
+input[type=checkbox]{width:auto;margin-right:.4rem} pre{white-space:pre-wrap;font-family:inherit;background:#f4f5f7;padding:.6rem;border-radius:.5rem}
+.message{background:#fff7e6;border:1px solid #f0c36d;border-radius:.6rem;padding:.7rem;margin:.6rem 0}
+`;
+
+// Script du tableau de bord (JavaScript simple, exécuté par le navigateur).
+const JS = String.raw`
+'use strict';
+const contenu = document.getElementById('contenu');
+const onglets = document.getElementById('onglets');
+
+function el(balise, proprietes, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [cle, valeur] of Object.entries(proprietes || {})) {
+    if (cle === 'classe') e.className = valeur;
+    else if (cle.startsWith('on')) e.addEventListener(cle.slice(2), valeur);
+    else if (valeur !== false && valeur !== null && valeur !== undefined) e.setAttribute(cle, valeur === true ? '' : valeur);
+  }
+  for (const enfant of enfants.flat()) {
+    if (enfant === null || enfant === undefined || enfant === false) continue;
+    e.append(enfant instanceof Node ? enfant : document.createTextNode(String(enfant)));
+  }
+  return e;
+}
+async function api(methode, chemin, corps) {
+  const reponse = await fetch(chemin, {
+    method: methode,
+    headers: corps === undefined ? {} : { 'content-type': 'application/json' },
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+    credentials: 'same-origin',
+  });
+  let donnees = null;
+  try { donnees = await reponse.json(); } catch (e) { donnees = null; }
+  return { ok: reponse.ok, statut: reponse.status, donnees };
+}
+const quand = (iso) => new Date(iso).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const tel = (n) => (n || '').replace(/^\+33(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, '0$1 $2 $3 $4 $5') || 'numéro inconnu';
+const ISSUES = { rdv: 'RDV pris', mission: 'Transmis à un confrère', message: 'Message', transfert: 'Transféré', abandon: 'Interrompu', hors_sujet: 'Hors sujet', faux_appel: 'Faux appel', erreur: 'Erreur', hors_zone: 'Hors zone' };
+const afficher = (...noeuds) => contenu.replaceChildren(...noeuds.flat());
+const vide = (texte) => el('p', { classe: 'gris' }, texte);
+const carte = (...enfants) => el('div', { classe: 'carte' }, ...enfants);
+function alerte(texte) { contenu.prepend(el('div', { classe: 'message' }, texte)); }
+async function agir(methode, chemin, corps, recharger) {
+  const r = await api(methode, chemin, corps);
+  if (!r.ok) alerte('Action refusée : ' + ((r.donnees && r.donnees.etat) || r.statut));
+  else await recharger();
+}
+
+const PAGES = {
+  'Accueil': async () => {
+    const r = await api('GET', '/tableau-de-bord');
+    const d = r.donnees;
+    const chiffre = (n, texte) => carte(el('strong', {}, n), texte);
+    afficher(el('div', { classe: 'chiffres' },
+      chiffre(d.appels_7_jours, 'appels sur 7 jours'),
+      chiffre(d.demandes_a_rappeler, 'demandes à rappeler'),
+      chiffre(d.dont_urgentes, 'dont urgentes'),
+      chiffre(d.rendez_vous_a_venir, 'rendez-vous à venir'),
+      chiffre(d.missions_en_cours, 'missions en recherche'),
+      chiffre(d.commissions_a_recevoir, 'commissions à recevoir')));
+  },
+  'Appels': async () => {
+    const r = await api('GET', '/appels');
+    if (r.donnees.appels.length === 0) return afficher(vide('Aucun appel pour l’instant.'));
+    afficher(r.donnees.appels.map((a) => {
+      const s = a.resume || {};
+      return carte(
+        el('h3', {}, s.urgence ? el('span', { classe: 'urgent' }, 'URGENT — ') : null, ISSUES[a.issue] || 'En cours', ' · ', quand(a.debut)),
+        el('p', {}, (s.client && s.client.nom) || 'Nom non donné', ' — ', tel((s.client && s.client.telephone) || a.numero_appelant)),
+        el('p', { classe: 'gris' }, [s.categorie_nom, s.commune, s.rendez_vous && s.rendez_vous.libelle].filter(Boolean).join(' · ')),
+        s.description ? el('p', {}, s.description) : null,
+        el('button', { classe: 'action secondaire', onclick: () => detailAppel(a.id) }, 'Voir le détail'));
+    }));
+  },
+  'À rappeler': async () => {
+    const r = await api('GET', '/demandes?statut=a_rappeler');
+    if (r.donnees.length === 0) return afficher(vide('Personne à rappeler. 👍'));
+    afficher(r.donnees.map((d) => carte(
+      el('h3', {}, d.urgence ? el('span', { classe: 'urgent' }, 'URGENT — ') : null, (d.client && d.client.nom) || 'Nom non donné', ' — ', tel(d.client && d.client.telephone)),
+      el('p', { classe: 'gris' }, [d.categorie && d.categorie.nom, d.commune, d.etiquette, quand(d.cree_le)].filter(Boolean).join(' · ')),
+      d.description ? el('p', {}, d.description) : null,
+      d.rappel_souhaite ? el('p', { classe: 'gris' }, 'Rappel souhaité : ', d.rappel_souhaite) : null,
+      el('button', { classe: 'action', onclick: () => agir('PATCH', '/demandes/' + d.id, { traitee: true }, PAGES['À rappeler']) }, 'Marquer comme traitée'))));
+  },
+  'Rendez-vous': async () => {
+    const r = await api('GET', '/rendez-vous');
+    if (r.donnees.length === 0) return afficher(vide('Aucun rendez-vous dans les 14 prochains jours.'));
+    afficher(r.donnees.map((v) => carte(
+      el('h3', {}, quand(v.debut), ' → ', new Date(v.fin).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })),
+      el('p', {}, el('span', { classe: 'puce' }, v.statut), v.mission ? el('span', { classe: 'puce' }, 'mission partenaire') : null, v.artisan.prenom),
+      el('p', {}, (v.client && v.client.nom) || 'Client', ' — ', tel(v.client && v.client.telephone)),
+      el('p', { classe: 'gris' }, [v.demande && v.demande.categorie && v.demande.categorie.nom, v.adresse].filter(Boolean).join(' · ')),
+      v.statut === 'confirme' ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null)));
+  },
+  'Partenaires': async () => {
+    const r = await api('GET', '/partenariats');
+    const formulaire = el('form', { classe: 'carte', onsubmit: (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      agir('POST', '/partenariats/invitations', { contact: f.get('contact'), taux_commission: Number(f.get('taux')) }, PAGES['Partenaires']);
+    } },
+      el('h3', {}, 'Inviter un artisan déjà inscrit'),
+      el('label', {}, 'Son e-mail ou son téléphone'), el('input', { name: 'contact', required: true }),
+      el('label', {}, 'Commission proposée (% du montant HT)'), el('input', { name: 'taux', type: 'number', min: '0', max: '50', step: '0.5', value: '10', required: true }),
+      el('input', { type: 'submit', value: 'Envoyer l’invitation' }));
+    const bouton = (texte, action, id) => el('button', { classe: 'action secondaire', onclick: () => agir('POST', '/partenariats/' + id + '/' + action, undefined, PAGES['Partenaires']) }, texte);
+    afficher(r.donnees.map((p) => carte(
+      el('h3', {}, p.autre_entreprise),
+      el('p', {}, el('span', { classe: 'puce' }, p.statut), p.mon_role === 'apporteur' ? 'Je lui transmets des missions' : 'Il me transmet des missions'),
+      el('p', { classe: 'gris' }, 'Commission : ', p.taux_commission, ' % · priorité ', p.priorite),
+      p.statut === 'invite' && p.mon_role === 'partenaire' ? [bouton('Accepter', 'accepter', p.id), bouton('Refuser', 'refuser', p.id)] : null,
+      p.statut === 'actif' ? bouton('Suspendre', 'suspendre', p.id) : null,
+      p.statut === 'suspendu' ? bouton('Reprendre', 'reprendre', p.id) : null)), formulaire);
+  },
+  'Missions': async () => {
+    const [donnees, recues] = await Promise.all([api('GET', '/missions?sens=donnees'), api('GET', '/missions?sens=recues')]);
+    afficher(
+      el('h2', {}, 'Missions transmises'),
+      donnees.donnees.length === 0 ? vide('Aucune.') : donnees.donnees.map((m) => carte(
+        el('h3', {}, m.categorie, ' · ', m.commune || ''),
+        el('p', {}, el('span', { classe: 'puce' }, m.statut), m.partenaire || 'aucun partenaire pour l’instant'),
+        el('p', { classe: 'gris' }, quand(m.lancee_le), m.commission ? ' · commission ' + m.commission.statut : ''))),
+      el('h2', {}, 'Missions reçues'),
+      recues.donnees.length === 0 ? vide('Aucune.') : recues.donnees.map((m) => carte(
+        el('h3', {}, m.categorie, ' · ', m.commune || ''),
+        el('p', {}, el('span', { classe: 'puce' }, m.reponse), 'Proposée par ', m.apporteur),
+        el('p', { classe: 'gris' }, quand(m.creneau.debut)),
+        m.client ? el('p', {}, m.client.nom || 'Client', ' — ', tel(m.client.telephone), ' — ', m.adresse || '') : null)));
+  },
+  'Commissions': async () => {
+    const r = await api('GET', '/commissions');
+    if (r.donnees.length === 0) return afficher(vide('Aucune commission pour l’instant.'));
+    afficher(el('p', { classe: 'gris' }, 'Suivi uniquement : aucun paiement n’est effectué par la plateforme.'), r.donnees.map((c) => carte(
+      el('h3', {}, c.sens === 'a_recevoir' ? 'À recevoir de ' : 'À verser à ', c.autre_entreprise || ''),
+      el('p', {}, el('span', { classe: 'puce' }, c.statut), c.montant_eur ? c.montant_eur + ' €' : 'montant à venir', ' (', c.taux, ' %', c.montant_ht_eur ? ' de ' + c.montant_ht_eur + ' € HT' : '', ')'),
+      el('p', { classe: 'gris' }, c.categorie, ' · ', quand(c.date_mission)),
+      c.sens === 'a_recevoir' && c.statut === 'due' ? el('button', { classe: 'action', onclick: () => agir('PATCH', '/commissions/' + c.id, { statut: 'payee' }, PAGES['Commissions']) }, 'J’ai reçu ce paiement') : null)));
+  },
+  'Paramètres': async () => {
+    const r = await api('GET', '/entreprise');
+    const e = r.donnees; const a = e.assistant || {};
+    const coche = (nom, texte, valeur) => el('label', {}, el('input', { type: 'checkbox', name: nom, checked: valeur ? true : false }), texte);
+    afficher(carte(el('h3', {}, e.raison_sociale), el('p', { classe: 'gris' }, 'Numéro de l’assistant : ', e.numeros.map(tel).join(', ') || 'aucun'),
+      el('p', { classe: 'gris' }, 'Accueil prononcé :'), el('pre', {}, e.accueil_effectif)),
+      el('form', { classe: 'carte', onsubmit: (ev) => {
+        ev.preventDefault();
+        const f = new FormData(ev.target);
+        agir('PATCH', '/entreprise/assistant', {
+          assistant_actif: f.has('assistant_actif'), transfert_actif: f.has('transfert_actif'),
+          partenaires_actifs: f.has('partenaires_actifs'), rappels_actifs: f.has('rappels_actifs'), devis_en_message: f.has('devis_en_message'),
+          message_accueil: f.get('message_accueil') || null, numero_transfert: f.get('numero_transfert') || null,
+          transfert_debut: f.get('transfert_debut'), transfert_fin: f.get('transfert_fin'),
+        }, PAGES['Paramètres']);
+      } },
+        el('h3', {}, 'Réglages de l’assistant'),
+        coche('assistant_actif', 'Assistant activé', a.assistant_actif !== false),
+        el('label', {}, 'Message d’accueil personnalisé (l’annonce « assistant virtuel » est toujours ajoutée)'),
+        el('textarea', { name: 'message_accueil', rows: '3' }, a.message_accueil || ''),
+        coche('transfert_actif', 'Autoriser le transfert d’appel vers moi', a.transfert_actif),
+        el('label', {}, 'Numéro de transfert'), el('input', { name: 'numero_transfert', value: a.numero_transfert || '' }),
+        el('label', {}, 'Transfert possible de'), el('input', { name: 'transfert_debut', type: 'time', value: a.transfert_debut || '08:00' }),
+        el('label', {}, 'à'), el('input', { name: 'transfert_fin', type: 'time', value: a.transfert_fin || '18:00' }),
+        coche('partenaires_actifs', 'Proposer un confrère quand je suis complet', a.partenaires_actifs !== false),
+        coche('rappels_actifs', 'Rappel SMS au client la veille du rendez-vous', a.rappels_actifs !== false),
+        coche('devis_en_message', 'Demandes de devis : prendre un message plutôt qu’un rendez-vous', a.devis_en_message !== false),
+        el('input', { type: 'submit', value: 'Enregistrer' })));
+  },
+};
+
+async function detailAppel(id) {
+  const r = await api('GET', '/appels/' + id);
+  const a = r.donnees;
+  afficher(el('button', { classe: 'action secondaire', onclick: PAGES['Appels'] }, '← Retour'),
+    carte(el('h3', {}, ISSUES[a.issue] || 'En cours', ' · ', quand(a.debut), a.duree_s ? ' · ' + a.duree_s + ' s' : ''),
+      el('p', { classe: 'gris' }, 'Outils appelés : ', a.outils.map((o) => o.nom + ' (' + o.etat + ')').join(', ') || 'aucun'),
+      el('h3', {}, 'Transcription'), el('pre', {}, a.transcription || 'Transcription non disponible (ou déjà effacée).')));
+}
+function declarer(id) {
+  afficher(el('form', { classe: 'carte', onsubmit: (ev) => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    const corps = { statut: f.get('statut'), paye: f.has('paye') };
+    if (f.get('montant')) corps.montant_ht = String(f.get('montant'));
+    agir('POST', '/rendez-vous/' + id + '/intervention', corps, PAGES['Rendez-vous']);
+  } },
+    el('h3', {}, 'Déclarer l’intervention'),
+    el('label', {}, 'Résultat'), el('select', { name: 'statut' }, el('option', { value: 'realisee' }, 'Réalisée'), el('option', { value: 'non_realisee' }, 'Non réalisée')),
+    el('label', {}, 'Montant HT facturé (€)'), el('input', { name: 'montant', inputmode: 'decimal', placeholder: 'ex. 180,50' }),
+    el('label', {}, el('input', { type: 'checkbox', name: 'paye' }), 'Le client a payé'),
+    el('input', { type: 'submit', value: 'Enregistrer' }),
+    el('button', { type: 'button', classe: 'action secondaire', onclick: PAGES['Rendez-vous'] }, 'Annuler')));
+}
+
+async function ouvrir(nom) {
+  for (const b of onglets.children) b.classList.toggle('actif', b.textContent === nom);
+  afficher(el('p', { classe: 'gris' }, 'Chargement…'));
+  try { await PAGES[nom](); } catch (e) { afficher(el('div', { classe: 'message' }, 'Impossible de charger cette page.')); }
+}
+function ecranConnexion(message) {
+  onglets.hidden = true; document.getElementById('deconnexion').hidden = true; document.getElementById('qui').textContent = '';
+  afficher(el('form', { classe: 'carte', onsubmit: async (ev) => {
+    ev.preventDefault();
+    const r = await api('POST', '/auth/lien-magique', { email: new FormData(ev.target).get('email') });
+    ecranConnexion(r.ok ? 'Si un compte existe pour cette adresse, un lien de connexion vient d’être envoyé. En développement, il est visible sur la page /dev/notifications.' : 'Adresse invalide ou trop de demandes. Réessayez dans quelques minutes.');
+  } },
+    el('h3', {}, 'Connexion'), message ? el('div', { classe: 'message' }, message) : null,
+    el('label', {}, 'Votre adresse e-mail'), el('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
+    el('input', { type: 'submit', value: 'Recevoir un lien de connexion' })));
+}
+async function demarrer() {
+  const moi = await api('GET', '/moi');
+  if (!moi.ok) return ecranConnexion();
+  document.getElementById('qui').textContent = moi.donnees.entreprise + ' — ' + moi.donnees.email;
+  const bouton = document.getElementById('deconnexion');
+  bouton.hidden = false;
+  bouton.onclick = async () => { await api('POST', '/auth/deconnexion', {}); ecranConnexion('Vous êtes déconnecté.'); };
+  onglets.replaceChildren(...Object.keys(PAGES).map((nom) => el('button', { onclick: () => ouvrir(nom) }, nom)));
+  onglets.hidden = false;
+  ouvrir('Accueil');
+}
+demarrer();
+`;
+
+const CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; " +
+  "img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+
+export function enregistrerPageTableau(app: FastifyInstance): void {
+  app.get('/app', (_requete, reponse) =>
+    reponse
+      .header('content-security-policy', CSP)
+      .header('x-content-type-options', 'nosniff')
+      .header('referrer-policy', 'no-referrer')
+      .header('cache-control', 'no-store')
+      .type('text/html; charset=utf-8')
+      .send(HTML),
+  );
+  app.get('/app/app.js', (_requete, reponse) =>
+    reponse
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'no-store')
+      .type('text/javascript; charset=utf-8')
+      .send(JS),
+  );
+  app.get('/app/style.css', (_requete, reponse) =>
+    reponse
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'no-store')
+      .type('text/css; charset=utf-8')
+      .send(CSS),
+  );
+}

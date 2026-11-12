@@ -45,6 +45,8 @@ export interface NouvelleEntreprise {
   accepte_urgences?: boolean;
   accepte_weekend?: boolean;
   transfert_actif?: boolean;
+  /** Vrai : le compte créé est administrateur de la plateforme. */
+  admin?: boolean;
   /** Codes des catégories réalisées ; par défaut : toutes. */
   categories?: string[];
   /** Plages hebdomadaires ; par défaut : du lundi au vendredi, 8 h–12 h et 13 h 30–18 h. */
@@ -118,6 +120,16 @@ export async function creerEntrepriseComplete(
     data: categories.map((c) => ({ artisan_id: artisan.id, categorie_id: c.id })),
   });
   await bdd.connexionCalendrier.create({ data: { artisan_id: artisan.id, fournisseur: 'faux' } });
+  if (e.email !== undefined) {
+    await bdd.utilisateur.create({
+      data: {
+        entreprise_id: entreprise.id,
+        email: e.email.toLowerCase(),
+        nom: `${e.prenom} ${e.nom}`,
+        role: e.admin === true ? 'admin_plateforme' : 'proprietaire',
+      },
+    });
+  }
   return {
     entreprise_id: entreprise.id,
     artisan_id: artisan.id,
@@ -173,5 +185,27 @@ export async function semerDemo(bdd: Bdd): Promise<void> {
   for (const e of ENTREPRISES_DEMO) {
     const existe = await bdd.numeroTelephone.findUnique({ where: { numero: e.numero } });
     if (existe === null) await creerEntrepriseComplete(bdd, e);
+  }
+
+  // Réseau de démonstration : Chambéry transmet à Aix (favori) puis à Annecy.
+  const idDe = async (numero: string): Promise<string> =>
+    (await bdd.numeroTelephone.findUniqueOrThrow({ where: { numero } })).entreprise_id;
+  const [chambery, aix, annecy] = await Promise.all(ENTREPRISES_DEMO.map((e) => idDe(e.numero)));
+  if (chambery === undefined || aix === undefined || annecy === undefined) return;
+  for (const [partenaire, priorite] of [
+    [aix, 1],
+    [annecy, 2],
+  ] as const) {
+    await bdd.partenariat.upsert({
+      where: { apporteur_id_partenaire_id: { apporteur_id: chambery, partenaire_id: partenaire } },
+      create: {
+        apporteur_id: chambery,
+        partenaire_id: partenaire,
+        taux_commission: 10,
+        priorite,
+        statut: 'actif',
+      },
+      update: {},
+    });
   }
 }

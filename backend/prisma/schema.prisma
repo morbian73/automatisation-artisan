@@ -74,6 +74,7 @@ model Entreprise {
   partenariats_apporteur  Partenariat[]        @relation("partenariats_apporteur")
   partenariats_partenaire Partenariat[]        @relation("partenariats_partenaire")
   missions                Mission[]
+  utilisateurs            Utilisateur[]
 
   @@map("entreprises")
 }
@@ -675,4 +676,76 @@ model Intervention {
   rendez_vous RendezVous @relation(fields: [rendez_vous_id], references: [id])
 
   @@map("interventions")
+}
+
+// ───────────────────────── Comptes et sessions (tableau de bord) ─────────────────────────
+
+enum RoleUtilisateur {
+  proprietaire
+  membre
+  admin_plateforme
+
+  @@map("role_utilisateur")
+}
+
+/// Compte de connexion au tableau de bord. Pas de mot de passe : connexion par lien magique.
+model Utilisateur {
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  entreprise_id         String          @db.Uuid
+  email                 String          @unique
+  nom                   String?
+  role                  RoleUtilisateur @default(proprietaire)
+  actif                 Boolean         @default(true)
+  derniere_connexion_le DateTime?       @db.Timestamptz(3)
+  cree_le               DateTime        @default(now()) @db.Timestamptz(3)
+  modifie_le            DateTime        @updatedAt @db.Timestamptz(3)
+
+  entreprise Entreprise      @relation(fields: [entreprise_id], references: [id])
+  liens      LienConnexion[]
+  sessions   Session[]
+
+  @@index([entreprise_id])
+  @@map("utilisateurs")
+}
+
+/// Lien magique à usage unique. Seul le HASH du jeton est stocké.
+model LienConnexion {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  utilisateur_id String    @db.Uuid
+  jeton_hash     String    @unique
+  expire_le      DateTime  @db.Timestamptz(3)
+  utilise_le     DateTime? @db.Timestamptz(3)
+  cree_le        DateTime  @default(now()) @db.Timestamptz(3)
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id])
+  @@map("liens_connexion")
+}
+
+/// Session ouverte (cookie httpOnly). Seul le HASH du jeton est stocké.
+model Session {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  utilisateur_id String   @db.Uuid
+  jeton_hash     String   @unique
+  expire_le      DateTime @db.Timestamptz(3)
+  cree_le        DateTime @default(now()) @db.Timestamptz(3)
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id])
+  @@map("sessions")
+}
+
+/// Actions sensibles : connexion, modification de paramètres, purge…
+model JournalAudit {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  entreprise_id  String?  @db.Uuid
+  utilisateur_id String?  @db.Uuid
+  action         String
+  details        Json?
+  cree_le        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entreprise_id, cree_le])
+  @@map("journal_audit")
 }
