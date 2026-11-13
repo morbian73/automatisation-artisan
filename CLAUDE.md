@@ -37,6 +37,7 @@ pnpm db:migrate       # créer / mettre à jour les tables (démarre la base loc
 pnpm db:generer       # régénérer le client Prisma (fait automatiquement par pnpm install)
 pnpm test:appels      # rejouer les 26 scénarios d'appels simulés (base temporaire, faux fournisseurs)
 pnpm demo:appel       # simuler un appel contre le serveur lancé par pnpm dev (variantes : -- message | partenaire | gaz)
+pnpm agent:publier    # créer / mettre à jour l'agent ElevenLabs (-- --apercu pour ne rien envoyer) : docs/BRANCHER_ELEVENLABS.md
 pnpm verifier         # tout d'un coup : types + lint + mise en forme + tests (avant chaque commit)
 ```
 Tableau de bord provisoire : http://localhost:4000/app · faux SMS et e-mails : http://127.0.0.1:4000/dev/notifications.
@@ -79,6 +80,7 @@ Tests : fichiers `*.test.ts` à côté du code, dans `backend/src`, `shared/src`
 ## État actuel
 **Mode autonome du 10 au 13 novembre 2026** : phases 1 à 3 écrites et testées (outils de l'agent, agenda, réservation, réseau de partenaires, commissions), connexion + API + tableau de bord provisoire, purges RGPD. `pnpm verifier` (201 tests) et `pnpm test:appels` (26 scénarios) au vert, tout est dans `main`.
 **Tout tourne avec de FAUX fournisseurs** (voix, téléphonie, SMS, e-mail, Google Agenda) : rien n'a été testé en conditions réelles. Décisions prises seul, tâches partielles et actions attendues du fondateur : [docs/JOURNAL_AUTONOME.md](docs/JOURNAL_AUTONOME.md), ADR 0013 et 0014 (statut « Proposé »).
-**Prochaine étape** : relecture du journal par le fondateur, puis branchement des vrais fournisseurs dans l'ordre du journal §4 (ElevenLabs en premier).
+**Branchement ElevenLabs (1.05), partie « sans compte » faite le 2026-11-13** : `tool_call_id` facultatif, webhook `/webhooks/voix/elevenlabs` (signature vérifiée), `pnpm agent:publier`. Écrit d'après la documentation et la bibliothèque officielle, **jamais essayé avec un vrai compte**.
+**Prochaine étape** : le fondateur suit [docs/BRANCHER_ELEVENLABS.md](docs/BRANCHER_ELEVENLABS.md) (tunnel, compte, clé dans `.env`), puis premier appel d'essai ensemble.
 Plan du code backend : `agent/` (outils), `appels/` (fin d'appel), `calendrier/`, `dispatch/`, `notifications/`, `comptes/` (connexion), `tableau/` (API + page), `taches/` (échéances, purges), `fournisseurs/` et `geocodage/` (interfaces + faux), `banc/` (scénarios).
 Note : sur ce poste, `pnpm verifier` peut prendre plusieurs minutes quand le processeur est saturé par d'autres programmes.

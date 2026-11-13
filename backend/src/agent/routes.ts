@@ -3,6 +3,8 @@
 // - Toujours HTTP 200 ensuite, avec un `etat` explicite.
 // - L'entreprise vient du numéro APPELÉ (ou de l'appel déjà ouvert), jamais des arguments du LLM.
 // - Idempotence : un `tool_call_id` rejoué renvoie la réponse déjà enregistrée.
+import { randomUUID } from 'node:crypto';
+
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
@@ -17,7 +19,16 @@ import { messageRepli, type ReponseOutil } from './types.ts';
 
 const schemaEnveloppe = z.object({
   call_id: z.string().trim().min(1).max(200),
-  tool_call_id: z.string().trim().min(1).max(200),
+  // Facultatif : ElevenLabs ne fournit pas d'identifiant par appel d'outil. Sans lui, pas de
+  // rejeu « à l'identique », mais les doublons qui comptent (rendez-vous, mission, SMS) restent
+  // bloqués par leurs propres protections.
+  tool_call_id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .transform((id) => id ?? `auto-${randomUUID()}`),
   numero_appele: z.string().trim().max(40).optional(),
   numero_appelant: z.string().trim().max(40).nullish(),
   arguments: z.record(z.string(), z.unknown()).default({}),

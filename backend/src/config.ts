@@ -23,6 +23,10 @@ const schemaConfig = z.object({
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'doit contenir 32 octets en base64'),
   VOIX_WEBHOOK_SECRET: z.string().min(32),
 
+  // ElevenLabs (facultatif tant que le compte n'existe pas). Le secret du webhook est fourni
+  // par ElevenLabs quand on crée le webhook de fin d'appel.
+  ELEVENLABS_WEBHOOK_SECRET: z.string().min(16).optional(),
+
   // Fournisseurs : « faux » = simulateur local, sans compte ni dépense.
   SMS_FOURNISSEUR: z.enum(['faux', 'twilio']).default('faux'),
   EMAIL_FOURNISSEUR: z.enum(['faux', 'brevo']).default('faux'),

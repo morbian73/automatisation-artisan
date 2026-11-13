@@ -5,6 +5,7 @@
   "type": "module",
   "description": "API centrale : seul centre de décision (outils de l'agent, calendrier, dispatch, notifications).",
   "dependencies": {
+    "@elevenlabs/elevenlabs-js": "2.78.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@secretaire/shared": "workspace:*",

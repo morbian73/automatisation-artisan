@@ -41,13 +41,14 @@ Les plus importantes d'abord.
 | 22 | 1.03 | Le serveur n'écoute que sur ton poste (`127.0.0.1`) par défaut. Les erreurs internes ne renvoient aucun détail. | Sécurité par défaut. |
 | 23 | 1.04 | Tunnel : procédure rédigée avec Cloudflare `cloudflared` (sans compte), non exécutée. | Installer un programme sur ton poste te revient. |
 | 24 | — | Tâches regroupées dans les commits (1.06 à 2.10 ensemble, 3.01 à 3.10 ensemble) au lieu d'un commit par tâche. | Les fichiers étaient imbriqués ; chaque commit passe `pnpm verifier`. |
+| 26 | 1.05 | (13 nov., après le mode autonome, plan validé par le fondateur) Publication de l'agent par script (`pnpm agent:publier`) avec la bibliothèque officielle `@elevenlabs/elevenlabs-js` (MIT, déjà dans la liste de l'ADR 0012). Le coût d'un appel n'est pas enregistré : ElevenLabs le donne en crédits, pas en euros. | Configuration versionnée ; pas de faux montant en euros. |
 | 25 | — | Les schémas Zod des outils sont dans `backend/` et non dans `shared/` comme prévu par API.md. | Seul le backend les utilise aujourd'hui ; à déplacer quand le dashboard en aura besoin. |
 
 ## 3. Ce qui tourne avec de faux fournisseurs
 
 | Brique | Ce qui est utilisé aujourd'hui | Pour brancher le vrai |
 |---|---|---|
-| **Agent vocal** (ElevenLabs) | Aucun. Le script `pnpm demo:appel` et le banc `pnpm test:appels` jouent le rôle de l'agent. Prompt et outils prêts dans `voice-agent/`. | Créer le compte, coller le prompt, déclarer les 11 outils, écrire l'adaptateur du webhook de fin d'appel (`/webhooks/voix/elevenlabs`). |
+| **Agent vocal** (ElevenLabs) | Aucun. Le script `pnpm demo:appel` et le banc `pnpm test:appels` jouent le rôle de l'agent. Prompt et outils prêts dans `voice-agent/`. | Suivre [BRANCHER_ELEVENLABS.md](BRANCHER_ELEVENLABS.md) : le code (publication, webhook de fin d'appel) est écrit mais pas encore essayé avec un vrai compte. |
 | **Téléphonie** (Twilio) | Aucune. Les numéros sont fictifs (plages réservées à la fiction). | Compte Twilio, numéro 04, renvoi d'appel depuis ton mobile (tâche 1.10). |
 | **SMS** | `FauxSms` : rien n'est envoyé ; le texte est enregistré dans la table `notifications` et visible sur `/dev/notifications`. | Écrire l'adaptateur Twilio (interface `FournisseurSms`), puis `SMS_FOURNISSEUR=twilio`. |
 | **E-mail** | `FauxEmail` : idem (le lien de connexion au tableau de bord se lit sur `/dev/notifications`). | Écrire l'adaptateur Brevo, puis `EMAIL_FOURNISSEUR=brevo`. |

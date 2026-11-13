@@ -21,7 +21,8 @@
     "postinstall": "pnpm db:generer",
     "dev": "node backend/scripts/dev.ts",
     "test:appels": "node backend/scripts/test-appels.ts",
-    "demo:appel": "node backend/scripts/demo-appel.ts"
+    "demo:appel": "node backend/scripts/demo-appel.ts",
+    "agent:publier": "node backend/scripts/publier-agent.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
