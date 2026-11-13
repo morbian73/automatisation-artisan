@@ -3,6 +3,12 @@
 > Statut : **Proposé**. PostgreSQL 16, gestion via Prisma (migrations versionnées). Les noms de tables et de colonnes sont en français et en `snake_case`.
 > Conventions : clés primaires `uuid` (v7), `cree_le` / `modifie_le` en `timestamptz` (stockage UTC, affichage `Europe/Paris`), suppression logique (`supprime_le`) pour les entités métier, multi-entreprise strict par `entreprise_id`.
 
+> **Écarts constatés à l'implémentation (novembre 2026)** — le schéma réel est `backend/prisma/schema.prisma` :
+> - `rendez_vous` n'a pas de colonne `plage` : la contrainte `EXCLUDE` porte sur `tstzrange(debut, fin)` ;
+> - tables ajoutées : `agenda_local_evenements` (faux Google Agenda), `liens_connexion`, `sessions` ;
+> - `appels.issue` accepte aussi `hors_zone` ; `partenariats.statut` accepte aussi `refuse` ; `sollicitations.reponse` accepte aussi `annulee` ;
+> - `commissions` : `montant_ht_eur` et `montant_eur` ; `missions` : fenêtre souhaitée, échéance globale, `rendez_vous_id`.
+
 ## 1. Entités
 
 | Table | Rôle |

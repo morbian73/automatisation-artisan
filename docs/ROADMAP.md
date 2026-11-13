@@ -5,7 +5,9 @@
 > Ordre retenu : **démo d'appel de bout en bout → calendrier → partenaires → dashboard → pilote**.
 > Correspondance avec le cahier des charges : la Phase 1 du cahier (audit et choix) est couverte par la Phase 0 ; les phases 2 à 6 du cahier correspondent aux phases 1 à 5 ci-dessous, avec en plus une phase transverse « juridique et pilote ».
 
-## Phase 0 — Préparation (en cours)
+> **Légende** (mise à jour du 13 novembre 2026, mode autonome) : ✅ terminé · ◐ partiel · ⏸ en attente d'une action du fondateur. Le détail est dans [JOURNAL_AUTONOME.md](JOURNAL_AUTONOME.md). « Testé en simulation » = vérifié avec de faux fournisseurs, pas encore en conditions réelles.
+
+## Phase 0 — Préparation (terminée)
 - [x] Documentation, audit, comparatifs, ADR.
 - [x] **Validation des ADR par le fondateur** (2026-11-06) → statuts passés à « Accepté ».
 
@@ -61,27 +63,27 @@
 
 | ID | Tâche | Terminé quand… |
 |---|---|---|
-| 4.01 | Next.js + composants UI + authentification par lien magique. | Connexion/déconnexion ; pages protégées. |
-| 4.02 | Onboarding : entreprise, métier, Google Agenda, horaires, zone, catégories. | Un nouvel artisan est opérationnel sans intervention de l'admin. |
-| 4.03 | Liste et détail des appels (résumé, transcription, issue). | Données réelles de staging affichées ; filtres fonctionnels. |
-| 4.04 | Demandes en attente (à rappeler) + action « traitée ». | — |
-| 4.05 | RDV (liste + vue semaine). | — |
-| 4.06 | Partenaires : invitations, taux, priorité ; missions données et reçues. | — |
-| 4.07 | Commissions : totaux du mois, passage à « payée ». | — |
-| 4.08 | Paramètres de l'assistant (accueil, transfert, options). | Une modification est prise en compte au prochain appel. |
-| 4.09 | Admin : appels en erreur, coûts, entreprises. | — |
-| 4.10 | Responsive mobile (artisan sur chantier). | Parcours principaux utilisables sur un écran de 375 px. |
+| 4.01 ◐ (connexion par lien magique faite et testée ; interface PROVISOIRE servie par le backend au lieu de Next.js : ADR 0014) | Next.js + composants UI + authentification par lien magique. | Connexion/déconnexion ; pages protégées. |
+| 4.02 ⏸ (dépend de Google Agenda et de l'attribution d'un vrai numéro) | Onboarding : entreprise, métier, Google Agenda, horaires, zone, catégories. | Un nouvel artisan est opérationnel sans intervention de l'admin. |
+| 4.03 ✅ (API + page provisoire) | Liste et détail des appels (résumé, transcription, issue). | Données réelles de staging affichées ; filtres fonctionnels. |
+| 4.04 ✅ (API + page provisoire) | Demandes en attente (à rappeler) + action « traitée ». | — |
+| 4.05 ◐ (liste faite ; vue semaine à faire avec le vrai dashboard) | RDV (liste + vue semaine). | — |
+| 4.06 ✅ (API + page provisoire) | Partenaires : invitations, taux, priorité ; missions données et reçues. | — |
+| 4.07 ✅ (API + page provisoire) | Commissions : totaux du mois, passage à « payée ». | — |
+| 4.08 ✅ (API + page provisoire) | Paramètres de l'assistant (accueil, transfert, options). | Une modification est prise en compte au prochain appel. |
+| 4.09 ◐ (API d'administration seulement, pas d'écran) | Admin : appels en erreur, coûts, entreprises. | — |
+| 4.10 ◐ (page provisoire prévue pour les petits écrans ; pas encore essayée sur un téléphone) | Responsive mobile (artisan sur chantier). | Parcours principaux utilisables sur un écran de 375 px. |
 
 ## Phase 5 — Juridique, mise en production et pilote (cahier : phase 6)
 
 | ID | Tâche | Terminé quand… |
 |---|---|---|
-| 5.01 | **Recruter 3 artisans testeurs** (plombiers/chauffagistes) à Aix-les-Bains, Chambéry et Annecy, dont au moins 2 qui acceptent d'être partenaires l'un de l'autre. | 3 accords écrits (e-mail) avec date de début. |
-| 5.02 | Validation juridique : CGV, DPA, politique de confidentialité, contrat d'apport d'affaires ([RGPD_ET_JURIDIQUE.md](RGPD_ET_JURIDIQUE.md) §10). | Documents relus par un juriste. |
-| 5.03 | Structure juridique + numéros français définitifs (justificatifs). | Numéros actifs au nom de la société. |
-| 5.04 | Déploiement PaaS UE (staging + production), sauvegardes, supervision des erreurs. | Restauration d'une sauvegarde testée. |
-| 5.05 | Purges RGPD automatiques. | Test : une transcription de 91 jours est supprimée. |
-| 5.06 | Les 24 scénarios d'appels au vert + 20 appels réels manuels. | Critères de passage de [TESTS.md](TESTS.md) §4 atteints. |
+| 5.01 ⏸ (fondateur) | **Recruter 3 artisans testeurs** (plombiers/chauffagistes) à Aix-les-Bains, Chambéry et Annecy, dont au moins 2 qui acceptent d'être partenaires l'un de l'autre. | 3 accords écrits (e-mail) avec date de début. |
+| 5.02 ⏸ (fondateur + juriste) | Validation juridique : CGV, DPA, politique de confidentialité, contrat d'apport d'affaires ([RGPD_ET_JURIDIQUE.md](RGPD_ET_JURIDIQUE.md) §10). | Documents relus par un juriste. |
+| 5.03 ⏸ (fondateur) | Structure juridique + numéros français définitifs (justificatifs). | Numéros actifs au nom de la société. |
+| 5.04 ⏸ (compte hébergeur à créer) | Déploiement PaaS UE (staging + production), sauvegardes, supervision des erreurs. | Restauration d'une sauvegarde testée. |
+| 5.05 ✅ | Purges RGPD automatiques. | Test : une transcription de 91 jours est supprimée. |
+| 5.06 ◐ (26 scénarios simulés au vert ; 20 appels réels à faire) | Les 24 scénarios d'appels au vert + 20 appels réels manuels. | Critères de passage de [TESTS.md](TESTS.md) §4 atteints. |
 | 5.07 | Mise en service chez le 1ᵉʳ artisan (renvoi d'appel), suivi quotidien la 1ʳᵉ semaine. | 1 semaine sans fausse confirmation. |
 | 5.08 | Extension aux 3 artisans + réseau partenaires. | — |
 | 5.09 | Revue hebdomadaire des métriques ([TESTS.md](TESTS.md) §5) et corrections. | Rapport hebdo produit 4 semaines de suite. |

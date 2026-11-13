@@ -1,6 +1,6 @@
 # Journal du mode autonome
 
-> Ce journal est tenu par Claude Code pendant le travail en autonomie demandé par le fondateur le 2026-11-10.
+> Ce journal est tenu par Claude Code pendant le travail en autonomie demandé par le fondateur le 2026-11-10 (travail réalisé du 10 au 13 novembre 2026).
 > Il contient : les décisions prises seul, ce qui tourne avec de faux fournisseurs, ce que le fondateur devra faire lui-même, et les problèmes connus.
 
 ## 1. Règles du mode autonome (rappel)
@@ -9,35 +9,93 @@
 - Quand une tâche demande une action du fondateur : alternative locale (base embarquée, faux fournisseurs), puis on continue.
 - On ne contourne jamais les tests.
 
+État à la fin : `pnpm verifier` au vert (201 tests), `pnpm test:appels` au vert (26 scénarios sur 26), tout est fusionné dans `main`.
+
 ## 2. Décisions prises seul (à relire)
 
-| Date | Tâche | Décision | Pourquoi |
+Les plus importantes d'abord.
+
+| # | Tâche | Décision | Pourquoi |
 |---|---|---|---|
-| 2026-11-10 | 1.02 | Base de développement et de tests : **PostgreSQL embarqué** (paquet `embedded-postgres`) au lieu de Docker. Voir [ADR 0013](decisions/0013-base-locale-embarquee.md). | Docker n'est pas installé ; il fallait un vrai PostgreSQL sans rien te demander. |
-| 2026-11-10 | 1.02 | Version embarquée = PostgreSQL 18 (production prévue : 16). | Seule version fournie par le paquet ; on n'utilise que des fonctions communes. |
-| 2026-11-10 | 1.02 | Prisma 7 (dernière version stable ; la 8 n'est qu'en « release candidate »). Colonnes en français dans le code Prisma (`raison_sociale`), comme en base. | Évite une double nomenclature à apprendre. |
-| 2026-11-10 | 1.02 | Scripts d'installation autorisés pour 3 paquets (`prisma`, `@prisma/engines`, `@embedded-postgres/windows-x64`) dans `pnpm-workspace.yaml`. | pnpm bloque ces scripts par défaut ; ils sont nécessaires au fonctionnement de Prisma et de la base locale. |
-| 2026-11-10 | 1.02 | Nouvelle commande `pnpm initialiser` : crée le fichier `.env` avec des secrets aléatoires (jamais affichés, jamais versionnés). | Tu n'as aucune valeur à inventer ni à copier. |
-| 2026-11-10 | 1.03 | Le serveur écoute sur `127.0.0.1` (ton poste uniquement) par défaut ; `pnpm dev` démarre la base, met à jour les tables puis lance le serveur. | Sécurité par défaut et une seule commande à retenir. |
-| 2026-11-10 | 1.04 | Tunnel : procédure rédigée avec Cloudflare `cloudflared` (sans compte), non exécutée. | Installer un programme sur ton poste est une action qui te revient. |
-| 2026-11-10 | — | Fusion de `tache/1.01-socle-monorepo` dans `main` (avance rapide). | Demandé par le fondateur. |
+| 1 | 1.02 | Base de développement et de tests : **PostgreSQL embarqué** (paquet `embedded-postgres`) au lieu de Docker. [ADR 0013](decisions/0013-base-locale-embarquee.md). Version embarquée : PostgreSQL 18 (production prévue : 16). | Docker n'est pas installé ; il fallait un vrai PostgreSQL sans rien te demander. |
+| 2 | 4.01 | **Connexion par lien magique écrite « à la main »** (environ 150 lignes) au lieu de la bibliothèque Better Auth, et **tableau de bord provisoire** servi par le backend (`/app`) au lieu de Next.js. [ADR 0014](decisions/0014-connexion-et-tableau-de-bord-provisoires.md). | Aller au bout du parcours sans installer un second gros projet sur un poste très lent. L'API est prête pour le vrai dashboard. |
+| 3 | 1.07 | **Qualification des demandes par mots-clés** dans le backend (catégorie, urgence, gaz, démarchage, hors sujet), sans IA. Fichier : `backend/src/agent/qualification.ts`. | Aucune clé d'API ; déterministe, donc testable. Limite : une formulation inhabituelle peut être mal classée (voir §6). |
+| 4 | 1.08 | **Résumé d'appel construit par le backend** à partir de ce qu'il sait (demande, client, RDV, outils appelés), sans LLM. | Rien d'inventé dans le résumé ; pas de clé d'API. |
+| 5 | 2.06 | La contrainte anti double réservation porte sur l'expression `tstzrange(debut, fin)` et non sur une colonne `plage`. | Prisma ne sait pas gérer une colonne de type « plage » ; même protection, schéma plus simple. |
+| 6 | 3.06 | La **page de mission du partenaire** (`/m/{jeton}`) est servie par le backend (HTML simple). Le lien du SMS pointe vers `API_URL`. | Fonctionne sans le dashboard ; un seul service à déployer. |
+| 7 | 3.02 | On ne peut inviter comme partenaire qu'une entreprise **déjà inscrite** (recherche par e-mail ou téléphone). | L'inscription en libre-service (4.02) n'existe pas encore. |
+| 8 | 3.02 | Changer le **taux de commission** remet le partenariat à « invité » jusqu'à l'accord du partenaire. Taux plafonné à 50 %. | « Accord des deux parties requis pour le taux » (API.md) ; le plafond évite une faute de frappe. |
+| 9 | 3.05 | Jeton du lien de mission = identifiant de la sollicitation + signature (HMAC). La base ne stocke que son empreinte. | Permet d'envoyer le SMS en différé (plage de silence 21 h–7 h) sans stocker le jeton. |
+| 10 | 2.10 / 3.07 | Les tâches différées sont des fonctions « rejouables » qui regardent l'état de la base (`traiterEcheances`), déclenchées chaque minute par **pg-boss**. | Testable avec une horloge simulée ; rien n'est perdu après un redémarrage. |
+| 11 | 1.12 | Banc d'appels : l'agent est un **script** (il appelle les outils dans l'ordre du scénario), pas un client simulé par un LLM. | Pas de clé d'API. Le banc vérifie tout ce que le backend garantit, pas la conversation. |
+| 12 | 1.12 | Nouvelle issue d'appel **`hors_zone`** (absente du modèle de données initial) : demande clôturée, e-mail à l'artisan mais pas de SMS. | Un client hors zone n'est ni un « abandon » ni un « hors sujet ». |
+| 13 | 1.07 | Nouveaux états d'outils, en plus de ceux d'API.md : `demarchage`, `boucle_transfert`, `telephone_manquant`, `telephone_invalide`, `adresse_manquante`, `categorie_manquante`, `rdv_non_autorise`, `deja_reserve`, `arguments_invalides`. | Cas rencontrés en écrivant les outils ; chacun a un message prêt pour l'agent. |
+| 14 | 2.05 | `verifier_disponibilite` **refuse de proposer des créneaux tant que l'adresse n'a pas été vérifiée** dans la zone. Jeton de créneau valable 15 minutes. | Garantit « aucun RDV hors zone », même si l'agent se trompe d'ordre. |
+| 15 | 2.09 | Annulation impossible par l'assistant à moins de 2 h du rendez-vous (prise de message à la place). Déplacement = nouveau RDV confirmé, puis annulation de l'ancien. | Valeur d'API.md ; on ne perd jamais l'ancien créneau avant d'avoir le nouveau. |
+| 16 | 1.09 | SMS au client seulement si son numéro est un mobile français (06/07). | Un fixe ne reçoit pas de SMS. |
+| 17 | 1.06 | Un message d'accueil personnalisé ne peut pas supprimer l'annonce « assistant virtuel / appel transcrit » : le backend la rajoute. | Obligation RGPD (règle 8). |
+| 18 | 5.05 | Purges : à 90 jours, on efface transcription, description libre, arguments des outils et contenu des SMS ; à 30 jours, faux appels et démarchage. Chaque nuit à 3 h. | Durées de RGPD_ET_JURIDIQUE.md §3.2. |
+| 19 | 1.02 | Prisma 7 (la 8 n'est qu'en préversion). Colonnes en français dans le code (`raison_sociale`). Migrations : 5 fichiers regroupés par phase plutôt qu'un par tâche. | Une seule nomenclature à apprendre ; moins de lenteur sur ce poste. |
+| 20 | 1.02 | Scripts d'installation autorisés pour 3 paquets (`prisma`, `@prisma/engines`, `@embedded-postgres/windows-x64`) dans `pnpm-workspace.yaml`. | pnpm les bloque par défaut ; ils sont nécessaires. |
+| 21 | 1.02 | Commande `pnpm initialiser` : crée `.env` avec des secrets aléatoires (jamais affichés, jamais versionnés). | Tu n'as aucune valeur à inventer. |
+| 22 | 1.03 | Le serveur n'écoute que sur ton poste (`127.0.0.1`) par défaut. Les erreurs internes ne renvoient aucun détail. | Sécurité par défaut. |
+| 23 | 1.04 | Tunnel : procédure rédigée avec Cloudflare `cloudflared` (sans compte), non exécutée. | Installer un programme sur ton poste te revient. |
+| 24 | — | Tâches regroupées dans les commits (1.06 à 2.10 ensemble, 3.01 à 3.10 ensemble) au lieu d'un commit par tâche. | Les fichiers étaient imbriqués ; chaque commit passe `pnpm verifier`. |
+| 25 | — | Les schémas Zod des outils sont dans `backend/` et non dans `shared/` comme prévu par API.md. | Seul le backend les utilise aujourd'hui ; à déplacer quand le dashboard en aura besoin. |
 
 ## 3. Ce qui tourne avec de faux fournisseurs
 
-| Brique | Faux fournisseur utilisé | Pour brancher le vrai |
+| Brique | Ce qui est utilisé aujourd'hui | Pour brancher le vrai |
 |---|---|---|
+| **Agent vocal** (ElevenLabs) | Aucun. Le script `pnpm demo:appel` et le banc `pnpm test:appels` jouent le rôle de l'agent. Prompt et outils prêts dans `voice-agent/`. | Créer le compte, coller le prompt, déclarer les 11 outils, écrire l'adaptateur du webhook de fin d'appel (`/webhooks/voix/elevenlabs`). |
+| **Téléphonie** (Twilio) | Aucune. Les numéros sont fictifs (plages réservées à la fiction). | Compte Twilio, numéro 04, renvoi d'appel depuis ton mobile (tâche 1.10). |
+| **SMS** | `FauxSms` : rien n'est envoyé ; le texte est enregistré dans la table `notifications` et visible sur `/dev/notifications`. | Écrire l'adaptateur Twilio (interface `FournisseurSms`), puis `SMS_FOURNISSEUR=twilio`. |
+| **E-mail** | `FauxEmail` : idem (le lien de connexion au tableau de bord se lit sur `/dev/notifications`). | Écrire l'adaptateur Brevo, puis `EMAIL_FOURNISSEUR=brevo`. |
+| **Google Agenda** | `AgendaLocal` : les événements de l'artisan sont dans notre table `agenda_local_evenements`. | Projet Google Cloud + écran de consentement OAuth, puis adaptateur `FournisseurAgenda` (tâches 2.03 et 2.04). Le chiffrement des jetons est déjà écrit et testé. |
+| **Géocodage** | `FauxGeocodeur` : une table de 18 communes (pilote + Lyon, Grenoble, Paris). | Rien à créer : mettre `GEOCODAGE_FOURNISSEUR=geoplateforme` dans `.env` (service public gratuit, sans clé). L'adaptateur a été essayé le 13 novembre sur 3 adresses fictives : il répond correctement. |
+| **Base de données** | PostgreSQL embarqué (dossier `.bdd-locale/`). | Pointer `DATABASE_URL` vers le PostgreSQL de l'hébergeur (tâche 5.04). |
+| **Dashboard** | Page provisoire servie par le backend (`/app`). | Écrire le dashboard Next.js sur la même API. |
 
 ## 4. À faire par le fondateur (dans l'ordre)
 
-_(complété au fil des tâches)_
+1. **Relire ce journal** (§2) et les ADR [0013](decisions/0013-base-locale-embarquee.md) et [0014](decisions/0014-connexion-et-tableau-de-bord-provisoires.md), puis dire ce que tu valides ou veux changer.
+2. **Essayer le produit en local** (10 minutes, rien à installer) : voir le récapitulatif ou le [README](../README.md).
+3. **Installer `cloudflared`** et tester le tunnel ([TUNNEL_HTTPS.md](TUNNEL_HTTPS.md)) — nécessaire seulement pour l'étape 4.
+4. **Créer le compte ElevenLabs** (puis Retell pour la comparaison 1.05b) et brancher l'agent ([voice-agent/README.md](../voice-agent/README.md)). C'est le premier vrai test de la voix.
+5. **Créer le compte Twilio**, acheter un numéro 04 (justificatifs : ADR 0003), tester le renvoi d'appel (tâche 1.10). Fournisseur de SMS à confirmer par la même occasion.
+6. **Créer le projet Google Cloud** (API Calendar, écran de consentement OAuth) pour brancher le vrai agenda (2.03, 2.04).
+7. **Créer un compte Brevo** (e-mails) et choisir l'adresse d'expédition.
+8. **Choisir l'hébergeur** (Clever Cloud proposé) et créer le compte (5.04).
+9. Hors technique : recruter les 3 artisans testeurs (5.01), faire relire les documents juridiques (5.02), créer la structure (5.03).
+
+Pour chaque étape 4 à 8, je peux écrire l'adaptateur et te guider clic par clic : il me faut seulement que le compte existe et que la clé soit dans ton fichier `.env` (jamais dans le code, jamais dans la conversation).
 
 ## 5. Tâches sautées ou partielles
 
 | Tâche | État | Raison |
 |---|---|---|
-| 1.04 | Partielle | Procédure écrite ([TUNNEL_HTTPS.md](TUNNEL_HTTPS.md)) ; le test « une requête depuis l'extérieur atteint /sante » demande d'installer `cloudflared`. |
+| 1.04 | Partielle | Procédure écrite ; le test « une requête depuis l'extérieur atteint /sante » demande d'installer `cloudflared`. |
+| 1.05 | Partielle | Prompt v0 et définition des outils versionnés ; les comptes ElevenLabs et Retell sont à créer. |
+| 1.05b | Sautée | Comparaison de 30 appels réels : impossible sans comptes. |
+| 1.10 | Sautée | Numéro Twilio et renvoi d'appel : compte, justificatifs et dépense nécessaires. |
+| 1.06 à 1.11 | Faites, **testées en simulation** | Les critères « en appel réel » restent à vérifier avec le vrai agent. |
+| 2.03, 2.04 | Partielles | Chiffrement des jetons prêt et testé ; OAuth Google et lecture du vrai agenda à faire (compte Google Cloud). |
+| 4.01 | Partielle | Connexion faite ; Next.js non installé (interface provisoire). |
+| 4.02 | Sautée | L'inscription en libre-service dépend de Google Agenda et de l'attribution d'un vrai numéro. |
+| 4.05, 4.09, 4.10 | Partielles | Liste des RDV sans vue semaine ; administration en API seulement ; affichage mobile non essayé sur un téléphone. |
+| 5.01 à 5.04, 5.07 à 5.10 | Non commencées | Demandent le fondateur (recrutement, juriste, société, hébergeur, pilote). |
+| 5.06 | Partielle | 26 scénarios simulés au vert ; les 20 appels réels restent à faire. |
 
 ## 6. Problèmes connus
 
-- Si on interrompt brutalement les tests (fermeture de la fenêtre), un processus `postgres.exe` du projet peut rester ouvert. Sans gravité : il se ferme au redémarrage du poste, ou via le Gestionnaire des tâches.
-- Le poste est très lent quand d'autres programmes saturent le processeur (`pnpm verifier` peut prendre plusieurs minutes).
+- **Rien n'a été testé avec une vraie voix, un vrai téléphone, un vrai SMS ni un vrai Google Agenda.** Tout ce qui est « au vert » l'est face à de faux fournisseurs.
+- **Qualification par mots-clés** : une demande formulée de façon inhabituelle peut être classée « autre dépannage » ou « hors sujet ». Une urgence dite avec d'autres mots que ceux de FLUX_APPEL.md §4 peut ne pas être détectée. À surveiller dès les premiers appels réels ; la liste des mots se complète dans `qualification.ts`.
+- **Géocodage réel et grandes villes** : pour Lyon, Paris et Marseille, le service public renvoie le code de l'arrondissement (ex. 69382), pas celui de la commune. Sans effet sur le pilote (Chambéry, Aix-les-Bains, Annecy), à traiter avant d'ouvrir ces villes. Un résultat unique peu sûr (score faible) est aujourd'hui accepté tel quel : l'agent relit l'adresse au client, mais un seuil serait plus prudent.
+- **Adresse des pages** : ouvre le tableau de bord sur `http://localhost:4000/app` (et non `127.0.0.1`), sinon le lien de connexion ouvre une session sur une autre adresse et tu restes déconnecté.
+- **Limite de demandes de lien de connexion** (5 par quart d'heure) gardée en mémoire : elle repart de zéro au redémarrage et ne se partage pas entre plusieurs serveurs. Suffisant pour le pilote.
+- **Avertissement pendant les tests** : « Calling client.query() when the client is already executing a query is deprecated ». Il vient de la bibliothèque Prisma (pilote `pg`), pas de notre code ; sans effet aujourd'hui, à revoir quand `pg` passera en version 9.
+- **PostgreSQL 18 en local, 16 prévu en production** : à revérifier au déploiement.
+- **Acceptation d'une mission** : si le serveur tombait exactement entre la réservation du créneau chez le partenaire et l'enregistrement de l'acceptation, un rendez-vous pourrait rester sans mission rattachée. Fenêtre de quelques millisecondes ; à durcir avant la production.
+- **Plusieurs artisans dans une entreprise** : géré pour les créneaux, mais les formulations de l'agent utilisent le prénom du premier artisan. Sans importance pour le pilote (artisans solos).
+- Si on ferme brutalement la fenêtre pendant `pnpm dev` ou les tests, un processus `postgres.exe` du projet peut rester ouvert. Sans gravité : il se ferme au redémarrage du poste.
+- Le poste est très lent quand d'autres programmes saturent le processeur (`pnpm verifier` : de 1 à plus de 10 minutes).

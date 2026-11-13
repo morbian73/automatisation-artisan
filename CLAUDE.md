@@ -35,9 +35,11 @@ pnpm initialiser      # créer le fichier .env local avec des secrets aléatoire
 pnpm dev              # démarrer la base locale + le backend (http://127.0.0.1:4000/sante) ; arrêt : Ctrl + C
 pnpm db:migrate       # créer / mettre à jour les tables (démarre la base locale embarquée si besoin)
 pnpm db:generer       # régénérer le client Prisma (fait automatiquement par pnpm install)
+pnpm test:appels      # rejouer les 26 scénarios d'appels simulés (base temporaire, faux fournisseurs)
+pnpm demo:appel       # simuler un appel contre le serveur lancé par pnpm dev (variantes : -- message | partenaire | gaz)
 pnpm verifier         # tout d'un coup : types + lint + mise en forme + tests (avant chaque commit)
 ```
-À venir : `pnpm test:appels` (1.12).
+Tableau de bord provisoire : http://localhost:4000/app · faux SMS et e-mails : http://127.0.0.1:4000/dev/notifications.
 Base locale : PostgreSQL **embarqué** (ADR 0013), dossier `.bdd-locale/`, aucun Docker requis. Les tests utilisent une base temporaire.
 Tests : fichiers `*.test.ts` à côté du code, dans `backend/src`, `shared/src`, `frontend/src`.
 
@@ -75,5 +77,8 @@ Tests : fichiers `*.test.ts` à côté du code, dans `backend/src`, `shared/src`
 6. En cas de doute sur le métier ou le juridique : demander, ne pas supposer.
 
 ## État actuel
-**Tâche 1.01 terminée (2026-11-09)** : socle du monorepo, `pnpm verifier` au vert. Prochaine tâche : **1.02** (PostgreSQL + Prisma). Docker n'est pas encore installé sur le poste du fondateur : à traiter dans le plan de 1.02.
+**Mode autonome du 10 au 13 novembre 2026** : phases 1 à 3 écrites et testées (outils de l'agent, agenda, réservation, réseau de partenaires, commissions), connexion + API + tableau de bord provisoire, purges RGPD. `pnpm verifier` (201 tests) et `pnpm test:appels` (26 scénarios) au vert, tout est dans `main`.
+**Tout tourne avec de FAUX fournisseurs** (voix, téléphonie, SMS, e-mail, Google Agenda) : rien n'a été testé en conditions réelles. Décisions prises seul, tâches partielles et actions attendues du fondateur : [docs/JOURNAL_AUTONOME.md](docs/JOURNAL_AUTONOME.md), ADR 0013 et 0014 (statut « Proposé »).
+**Prochaine étape** : relecture du journal par le fondateur, puis branchement des vrais fournisseurs dans l'ordre du journal §4 (ElevenLabs en premier).
+Plan du code backend : `agent/` (outils), `appels/` (fin d'appel), `calendrier/`, `dispatch/`, `notifications/`, `comptes/` (connexion), `tableau/` (API + page), `taches/` (échéances, purges), `fournisseurs/` et `geocodage/` (interfaces + faux), `banc/` (scénarios).
 Note : sur ce poste, `pnpm verifier` peut prendre plusieurs minutes quand le processeur est saturé par d'autres programmes.

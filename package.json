@@ -20,7 +20,8 @@
     "db:migrate": "node backend/scripts/migrer.ts",
     "postinstall": "pnpm db:generer",
     "dev": "node backend/scripts/dev.ts",
-    "test:appels": "node backend/scripts/test-appels.ts"
+    "test:appels": "node backend/scripts/test-appels.ts",
+    "demo:appel": "node backend/scripts/demo-appel.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
