@@ -33,7 +33,7 @@ export default defineConfig([
 
   // Les fichiers JavaScript de configuration ne sont pas analysés avec les types.
   {
-    files: ['**/*.js'],
+    files: ['**/*.{js,mjs}'],
     extends: [tseslint.configs.disableTypeChecked],
   },
 

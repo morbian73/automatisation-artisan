@@ -12,7 +12,7 @@ Un assistant qui parle français dans votre navigateur (appel d'essai depuis le 
 | 1. Installer le tunnel | Vous |
 | 2. Créer le compte et la clé d'API | Vous |
 | 3. Ranger la clé dans `.env` | Vous |
-| 4. Démarrer le backend et le tunnel | Vous (2 terminaux) |
+| 4. Démarrer le backend, le relais et le tunnel | Vous (3 terminaux) |
 | 5. Publier l'agent | Une commande |
 | 6. Premier appel d'essai et réglages | Ensemble |
 | 7. Fin d'appel (webhook) | Ensemble |
@@ -37,14 +37,24 @@ Terminal 1 :
 ```bash
 pnpm dev
 ```
-Terminal 2 (une fois la ligne `Server listening` affichée dans le premier) :
+Terminal 2, à la racine du projet, une fois le serveur démarré :
+
+```powershell
+node scripts/relais-voix.mjs
+```
+
+Le relais écoute sur le port 4001. Il transmet uniquement `GET /sante`, les outils de l’agent et le webhook ElevenLabs. Le tableau de bord et les notifications de développement restent accessibles sur le port local 4000.
+
+Terminal 3 :
 ```bash
-cloudflared tunnel --url http://127.0.0.1:4000
+cloudflared tunnel --protocol http2 --url http://127.0.0.1:4001
 ```
 Le tunnel affiche une adresse du type `https://quelques-mots.trycloudflare.com`. Dans `.env`, remplacez la ligne `API_URL=…` par cette adresse :
 ```
 API_URL=https://quelques-mots.trycloudflare.com
 ```
+
+Avant de publier, vérifiez l’adresse publique dans votre navigateur. Avec `/sante`, vous devez voir `"statut":"ok"`. Avec `/dev/notifications`, vous devez obtenir une page 404. Si les notifications s’affichent, arrêtez le tunnel et relancez-le vers le port 4001. Pour consulter les notifications pendant l’essai, gardez l’adresse locale `http://127.0.0.1:4000/dev/notifications`.
 ⚠️ Cette adresse **change à chaque lancement du tunnel**. À chaque nouvelle session : mettre à jour `API_URL`, relancer `pnpm dev`, puis republier l'agent (étape 5).
 
 ## 5. Publier l'agent

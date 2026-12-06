@@ -22,9 +22,13 @@ Tu n'en as besoin **que pour tester avec le vrai agent vocal**. Les tests automa
    pnpm dev
    ```
    Attends la ligne `Server listening at http://127.0.0.1:4000`.
-3. Dans un second terminal, ouvrir le tunnel :
+3. Dans un second terminal, à la racine du projet, démarrer le relais vocal :
+   ```powershell
+   node scripts/relais-voix.mjs
+   ```
+   Dans un troisième terminal, ouvrir le tunnel vers le relais :
    ```bash
-   cloudflared tunnel --url http://127.0.0.1:4000
+   cloudflared tunnel --protocol http2 --url http://127.0.0.1:4001
    ```
    Le programme affiche une adresse du type `https://quelques-mots-au-hasard.trycloudflare.com`.
 4. Vérifier depuis l'extérieur (par exemple avec le navigateur de ton téléphone, **en 4G**, pas en Wi-Fi) :
@@ -33,7 +37,7 @@ Tu n'en as besoin **que pour tester avec le vrai agent vocal**. Les tests automa
 6. Pour arrêter : `Ctrl + C` dans chaque terminal.
 
 ## Sécurité
-- Le tunnel rend ton backend **accessible à tout Internet** tant qu'il est ouvert : ferme-le quand tu ne testes pas.
+- Le tunnel rend les routes vocales et `/sante` **accessibles à Internet** tant qu’il est ouvert. Le relais bloque notamment `/app` et `/dev/notifications`. Ferme le tunnel après l’essai.
 - Les outils de l'agent refusent toute requête sans le secret `AGENT_TOOLS_SECRET` (en-tête `X-Agent-Secret`). Ne publie jamais ce secret.
 - Les routes « bac à sable » (`/dev/*`) sont désactivées dès que `NODE_ENV` vaut `production`.
 - N'utilise pas le tunnel avec des données de vrais clients : c'est un outil de développement. En pilote, le backend sera hébergé (tâche 5.04).
