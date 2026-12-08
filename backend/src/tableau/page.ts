@@ -22,7 +22,7 @@ const HTML = `<!doctype html>
 </body></html>`;
 
 const CSS = `
-*{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
+.appeler{display:inline-block;padding:.75rem;color:#085b42;font-weight:700} nav{flex-wrap:wrap} [hidden]{display:none!important} :focus-visible{outline:3px solid #1972b9;outline-offset:2px} *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
 header{background:#12355b;color:#fff;padding:.7rem 1rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
 header span{opacity:.85;font-size:.9rem;flex:1}
 nav{display:flex;gap:.25rem;overflow-x:auto;background:#fff;border-bottom:1px solid #d9dde3;padding:.4rem .5rem}
@@ -79,7 +79,7 @@ const ISSUES = { rdv: 'RDV pris', mission: 'Transmis à un confrère', message: 
 const afficher = (...noeuds) => contenu.replaceChildren(...noeuds.flat());
 const vide = (texte) => el('p', { classe: 'gris' }, texte);
 const carte = (...enfants) => el('div', { classe: 'carte' }, ...enfants);
-function alerte(texte) { contenu.prepend(el('div', { classe: 'message' }, texte)); }
+function alerte(texte) { contenu.prepend(el('div', { classe: 'message', role:'status' }, texte)); }
 async function agir(methode, chemin, corps, recharger) {
   const r = await api(methode, chemin, corps);
   if (!r.ok) alerte('Action refusée : ' + ((r.donnees && r.donnees.etat) || r.statut));
@@ -91,10 +91,12 @@ const PAGES = {
     const r = await api('GET', '/tableau-de-bord');
     const d = r.donnees;
     const chiffre = (n, texte) => carte(el('strong', {}, n), texte);
-    afficher(el('div', { classe: 'chiffres' },
+    const rdvs = await api('GET', '/rendez-vous');
+    const prochain = rdvs.ok && rdvs.donnees.filter(v => v.statut === 'confirme' && Date.parse(v.debut) >= Date.now()).sort((a,b) => Date.parse(a.debut)-Date.parse(b.debut))[0];
+    afficher(el('h1', {}, 'Votre journée'), carte(el('h2', {}, 'Rappels à traiter'), el('p', {}, d.demandes_a_rappeler + ' à rappeler · ' + d.dont_urgentes + ' en urgence'), el('button', {classe:'action', onclick:()=>ouvrir('À rappeler')}, 'Voir les rappels')), carte(el('h2', {}, 'Prochain rendez-vous'), el('p', {}, prochain ? quand(prochain.debut) + ' · ' + (prochain.adresse || 'Adresse à préciser') : rdvs.ok ? 'Aucun rendez-vous confirmé dans les 14 prochains jours.' : 'Agenda indisponible.'), el('button',{classe:'action secondaire',onclick:()=>ouvrir('Rendez-vous')}, 'Voir les rendez-vous')), el('div', { classe: 'chiffres' },
       chiffre(d.appels_7_jours, 'appels sur 7 jours'),
-      chiffre(d.demandes_a_rappeler, 'demandes à rappeler'),
-      chiffre(d.dont_urgentes, 'dont urgentes'),
+
+
       chiffre(d.rendez_vous_a_venir, 'rendez-vous à venir'),
       chiffre(d.missions_en_cours, 'missions en recherche'),
       chiffre(d.commissions_a_recevoir, 'commissions à recevoir')));
@@ -115,12 +117,13 @@ const PAGES = {
   'À rappeler': async () => {
     const r = await api('GET', '/demandes?statut=a_rappeler');
     if (r.donnees.length === 0) return afficher(vide('Personne à rappeler. 👍'));
-    afficher(r.donnees.map((d) => carte(
+    afficher(el('h1', {}, 'À rappeler'), r.donnees.sort((a,b)=>Number(b.urgence)-Number(a.urgence)).map((d) => carte(
       el('h3', {}, d.urgence ? el('span', { classe: 'urgent' }, 'URGENT — ') : null, (d.client && d.client.nom) || 'Nom non donné', ' — ', tel(d.client && d.client.telephone)),
       el('p', { classe: 'gris' }, [d.categorie && d.categorie.nom, d.commune, d.etiquette, quand(d.cree_le)].filter(Boolean).join(' · ')),
       d.description ? el('p', {}, d.description) : null,
       d.rappel_souhaite ? el('p', { classe: 'gris' }, 'Rappel souhaité : ', d.rappel_souhaite) : null,
-      el('button', { classe: 'action', onclick: () => agir('PATCH', '/demandes/' + d.id, { traitee: true }, PAGES['À rappeler']) }, 'Marquer comme traitée'))));
+      d.client && /^\+\d{7,15}$/.test(d.client.telephone) ? el('a', {href:'tel:'+d.client.telephone, classe:'appeler'}, 'Appeler '+tel(d.client.telephone)) : null,
+      el('button', { classe: 'action secondaire', onclick: () => agir('PATCH', '/demandes/' + d.id, { traitee: true }, async()=>{await PAGES['À rappeler'](); alerte('Demande marquée comme traitée.');}) }, 'Marquer comme traitée'))));
   },
   'Rendez-vous': async () => {
     const r = await api('GET', '/rendez-vous');
@@ -244,7 +247,7 @@ function ecranConnexion(message) {
     ecranConnexion(r.ok ? 'Si un compte existe pour cette adresse, un lien de connexion vient d’être envoyé. En développement, il est visible sur la page /dev/notifications.' : 'Adresse invalide ou trop de demandes. Réessayez dans quelques minutes.');
   } },
     el('h3', {}, 'Connexion'), message ? el('div', { classe: 'message' }, message) : null,
-    el('label', {}, 'Votre adresse e-mail'), el('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
+    el('label', {for:'email'}, 'Votre adresse e-mail'), el('input', { id:'email', name: 'email', type: 'email', required: true, autocomplete: 'email' }),
     el('input', { type: 'submit', value: 'Recevoir un lien de connexion' })));
 }
 async function demarrer() {

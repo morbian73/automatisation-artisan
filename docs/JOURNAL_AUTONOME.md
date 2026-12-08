@@ -100,3 +100,7 @@ Pour chaque étape 4 à 8, je peux écrire l'adaptateur et te guider clic par cl
 - **Plusieurs artisans dans une entreprise** : géré pour les créneaux, mais les formulations de l'agent utilisent le prénom du premier artisan. Sans importance pour le pilote (artisans solos).
 - Si on ferme brutalement la fenêtre pendant `pnpm dev` ou les tests, un processus `postgres.exe` du projet peut rester ouvert. Sans gravité : il se ferme au redémarrage du poste.
 - Le poste est très lent quand d'autres programmes saturent le processeur (`pnpm verifier` : de 1 à plus de 10 minutes).
+
+### Parcours de rappel du tableau de bord — 8 décembre 2026
+
+L’accueil donne priorité aux rappels et au prochain rendez-vous confirmé sur les 14 jours consultés. Les demandes urgentes arrivent en tête. Sur téléphone, le lien « Appeler » ouvre le composeur. L’artisan marque ensuite lui-même la demande comme traitée. Le contrôle dans Edge avec deux demandes fictives a vérifié l’ordre, la cible du lien, la disparition de la demande après traitement, le message de confirmation et l’absence de débordement horizontal au format testé. L’observation d’un artisan sur son propre téléphone reste à faire.
