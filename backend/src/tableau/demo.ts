@@ -12,6 +12,9 @@ const calls = requests.map(d => ({id:d.id, debut:d.cree_le, issue:'message', res
 const commission = {id:'suivi', sens:'a_recevoir', autre_entreprise:'Atelier Démo Lac', montant_eur:20, taux:10, montant_ht_eur:200, categorie:'Chauffage', date_mission:at(-72), statut:'due'};
 const visit = {id:'visite', debut:at(24), fin:at(25), statut:'confirme', adresse:'Adresse de démonstration, Chambéry', artisan:{prenom:'Morgan'}, client:{nom:'Lou Démo'}};
 const pastVisit = {id:'visite-passee', debut:at(-2), fin:at(-1), statut:'confirme', artisan:{prenom:'Morgan'}, client:{nom:'Sacha Démo'}, intervention:null};
+const cancelledVisit = {...visit, id:'visite-annulee', debut:at(48), fin:at(49), statut:'annule', client:{nom:'Noa Démo'}};
+const laterVisit = {...visit, id:'visite-suivante', debut:at(168), fin:at(169), client:{nom:'Charlie Démo'}};
+const visits = [pastVisit, visit, cancelledVisit, laterVisit];
 const company = {raison_sociale:'Atelier Démo Alpes', numeros:[], accueil_effectif:'Bonjour, je suis votre assistant virtuel.', assistant:{}};
 const demoContact = 'montagne@example.invalid';
 const partners = [
@@ -64,8 +67,8 @@ function demoRequest(method, path, body) {
   }
   const pages = {
     '/moi':{entreprise:'Atelier Démo Alpes', email:'Démonstration · données fictives'},
-    '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:1, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},
-    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':[pastVisit, visit],
+    '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:visits.filter(v => v.statut === 'confirme' && Date.parse(v.debut) >= start).length, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},
+    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':visits,
     '/partenariats':partners,
     '/missions?sens=donnees':[{categorie:'Chauffe-eau', commune:'Annecy', statut:'En recherche', lancee_le:at(-1)}],
     '/missions?sens=recues':[], '/commissions':[commission], '/entreprise':company

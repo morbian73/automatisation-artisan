@@ -81,6 +81,31 @@ const ISSUES = { rdv: 'RDV pris', mission: 'Transmis à un confrère', message: 
 const afficher = (...noeuds) => contenu.replaceChildren(...noeuds.flat());
 const vide = (texte) => el('p', { classe: 'gris' }, texte);
 const carte = (...enfants) => el('div', { classe: 'carte' }, ...enfants);
+const dateParis = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+const jourAgenda = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+function afficherSemaine(rendezVous, decalage, fiche) {
+  // On décale la date civile, pas l’heure du rendez-vous, pour garder des semaines de sept jours.
+  const lundi = new Date(dateParis.format(Date.now()) + 'T00:00:00Z');
+  lundi.setUTCDate(lundi.getUTCDate() - ((lundi.getUTCDay() + 6) % 7) + decalage * 7);
+  const jours = Array.from({length:7}, (_, index) => {
+    const jour = new Date(lundi);
+    jour.setUTCDate(lundi.getUTCDate() + index);
+    return jour;
+  });
+  const semaine = (suivante) => afficherSemaine(rendezVous, suivante, fiche);
+  afficher(el('h1', {}, 'Vue semaine'),
+    el('p', {role:'status'}, 'Du ', jourAgenda.format(jours[0]), ' au ', jourAgenda.format(jours[6])),
+    el('div', {},
+      el('button', {classe:'action secondaire', onclick:()=>semaine(decalage - 1)}, 'Semaine précédente'),
+      el('button', {classe:'action secondaire', onclick:()=>semaine(decalage + 1)}, 'Semaine suivante'),
+      el('button', {classe:'action secondaire', onclick:PAGES['Rendez-vous']}, 'Voir la liste')),
+    jours.map(jour => {
+      const date = jour.toISOString().slice(0, 10);
+      const visites = rendezVous.filter(visit => dateParis.format(new Date(visit.debut)) === date);
+      return el('section', {}, el('h2', {}, jourAgenda.format(jour)),
+        visites.length ? visites.map(fiche) : vide('Aucun rendez-vous'));
+    }));
+}
 function alerte(texte) { contenu.prepend(el('div', { classe: 'message', role:'status' }, texte)); }
 async function agir(methode, chemin, corps, recharger) {
   const r = await api(methode, chemin, corps);
@@ -130,15 +155,18 @@ const PAGES = {
   'Rendez-vous': async () => {
     const r = await api('GET', '/rendez-vous');
     if (r.donnees.length === 0) return afficher(vide('Aucun rendez-vous dans les 14 prochains jours.'));
-    afficher(r.donnees.map((v) => carte(
+    const fiche = (v) => carte(
       el('h3', {}, quand(v.debut), ' → ', new Date(v.fin).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })),
-      el('p', {}, el('span', { classe: 'puce' }, v.statut), v.mission ? el('span', { classe: 'puce' }, 'mission partenaire') : null, v.artisan.prenom),
+      el('p', {}, el('span', { classe: 'puce' }, {confirme:'Confirmé', termine:'Terminé', annule:'Annulé'}[v.statut] || v.statut), v.mission ? el('span', { classe: 'puce' }, 'mission partenaire') : null, v.artisan.prenom),
       el('p', {}, (v.client && v.client.nom) || 'Client', ' — ', tel(v.client && v.client.telephone)),
       el('p', { classe: 'gris' }, [v.demande && v.demande.categorie && v.demande.categorie.nom, v.adresse].filter(Boolean).join(' · ')),
       v.intervention ? el('p', {}, v.intervention.statut === 'realisee' ? 'Intervention réalisée' : 'Intervention non réalisée',
         v.intervention.montant_ht_declare != null ? ' · ' + v.intervention.montant_ht_declare + ' € HT' : '',
         v.intervention.paye ? ' · Client réglé' : '') : null,
-      v.statut === 'confirme' && (typeof demoRequest !== 'function' || Date.parse(v.fin) <= Date.now()) ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null)));
+      v.statut === 'confirme' && (typeof demoRequest !== 'function' || Date.parse(v.fin) <= Date.now()) ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null);
+    afficher(typeof demoRequest === 'function'
+      ? el('button', {classe:'action secondaire', onclick:()=>afficherSemaine(r.donnees, 0, fiche)}, 'Voir la semaine')
+      : [], r.donnees.map(fiche));
   },
   'Partenaires': async () => {
     const r = await api('GET', '/partenariats');

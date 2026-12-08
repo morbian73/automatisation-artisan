@@ -112,3 +112,5 @@ Le parcours Partenaires simule les invitations, les réponses, la suspension et 
 
 La démo inclut un rendez-vous passé pour tester la déclaration d’intervention, avec résultat, montant HT et règlement visibles ensuite sur la fiche. Le rendez-vous futur reste confirmé.
 Lors de cette vérification, le scénario d’appel N6b a échoué une fois (aucune proposition de mission reçue). La relance complète a réussi avec 210 tests sur 210.
+
+La vue semaine est expérimentée dans la démo avec les mêmes fiches que la liste. Elle regroupe les visites par date civile à Paris. La connexion à l’agenda réel reste à vérifier.

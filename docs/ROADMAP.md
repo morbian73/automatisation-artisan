@@ -67,7 +67,7 @@
 | 4.02 ⏸ (dépend de Google Agenda et de l'attribution d'un vrai numéro) | Onboarding : entreprise, métier, Google Agenda, horaires, zone, catégories. | Un nouvel artisan est opérationnel sans intervention de l'admin. |
 | 4.03 ✅ (API + page provisoire) | Liste et détail des appels (résumé, transcription, issue). | Données réelles de staging affichées ; filtres fonctionnels. |
 | 4.04 ✅ (API + page provisoire) | Demandes en attente (à rappeler) + action « traitée ». | — |
-| 4.05 ◐ (liste et déclaration fictive faites ; vue semaine à faire avec le vrai dashboard) | RDV (liste + vue semaine). | — |
+| 4.05 ◐ (liste connectée, vue semaine et déclaration disponibles dans la démo ; vue semaine connectée restante) | RDV (liste + vue semaine). | — |
 | 4.06 ✅ (API + page provisoire) | Partenaires : invitations, taux, priorité ; missions données et reçues. | — |
 | 4.07 ✅ (API + page provisoire) | Commissions : totaux du mois, passage à « payée ». | — |
 | 4.08 ✅ (API + page provisoire) | Paramètres de l'assistant (accueil, transfert, options). | Une modification est prise en compte au prochain appel. |
