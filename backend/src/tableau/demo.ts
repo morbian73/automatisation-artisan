@@ -11,6 +11,7 @@ const requests = [
 const calls = requests.map(d => ({id:d.id, debut:d.cree_le, issue:'message', resume:d}));
 const commission = {id:'suivi', sens:'a_recevoir', autre_entreprise:'Atelier Démo Lac', montant_eur:20, taux:10, montant_ht_eur:200, categorie:'Chauffage', date_mission:at(-72), statut:'due'};
 const visit = {id:'visite', debut:at(24), fin:at(25), statut:'confirme', adresse:'Adresse de démonstration, Chambéry', artisan:{prenom:'Morgan'}, client:{nom:'Lou Démo'}};
+const pastVisit = {id:'visite-passee', debut:at(-2), fin:at(-1), statut:'confirme', artisan:{prenom:'Morgan'}, client:{nom:'Sacha Démo'}, intervention:null};
 const company = {raison_sociale:'Atelier Démo Alpes', numeros:[], accueil_effectif:'Bonjour, je suis votre assistant virtuel.', assistant:{}};
 const demoContact = 'montagne@example.invalid';
 const partners = [
@@ -37,6 +38,16 @@ function updatePartnership(path, body) {
 function demoRequest(method, path, body) {
   if (method === 'POST' && path.startsWith('/partenariats/')) return updatePartnership(path, body);
   const ok = donnees => ({ok:true, statut:200, donnees});
+  if (method === 'POST' && path === '/rendez-vous/visite-passee/intervention') {
+    const montant = body.montant_ht?.trim().replace(',', '.');
+    if (pastVisit.intervention || !['realisee', 'non_realisee'].includes(body.statut) ||
+        (montant !== undefined && !/^\d{1,10}(\.\d{1,2})?$/.test(montant))) {
+      return {ok:false, statut:400, donnees:{etat:'Vérifiez le résultat et le montant HT (deux décimales au maximum).'}};
+    }
+    pastVisit.intervention = {statut:body.statut, montant_ht_declare:montant ?? null, paye:body.paye};
+    pastVisit.statut = 'termine';
+    return ok({intervention:pastVisit.intervention});
+  }
   if (method === 'PATCH' && path.startsWith('/demandes/')) {
     const index = requests.findIndex(d => path === '/demandes/' + d.id);
     if (index >= 0) requests.splice(index,1);
@@ -54,7 +65,7 @@ function demoRequest(method, path, body) {
   const pages = {
     '/moi':{entreprise:'Atelier Démo Alpes', email:'Démonstration · données fictives'},
     '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:1, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},
-    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':[visit],
+    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':[pastVisit, visit],
     '/partenariats':partners,
     '/missions?sens=donnees':[{categorie:'Chauffe-eau', commune:'Annecy', statut:'En recherche', lancee_le:at(-1)}],
     '/missions?sens=recues':[], '/commissions':[commission], '/entreprise':company

@@ -135,7 +135,10 @@ const PAGES = {
       el('p', {}, el('span', { classe: 'puce' }, v.statut), v.mission ? el('span', { classe: 'puce' }, 'mission partenaire') : null, v.artisan.prenom),
       el('p', {}, (v.client && v.client.nom) || 'Client', ' — ', tel(v.client && v.client.telephone)),
       el('p', { classe: 'gris' }, [v.demande && v.demande.categorie && v.demande.categorie.nom, v.adresse].filter(Boolean).join(' · ')),
-      v.statut === 'confirme' ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null)));
+      v.intervention ? el('p', {}, v.intervention.statut === 'realisee' ? 'Intervention réalisée' : 'Intervention non réalisée',
+        v.intervention.montant_ht_declare != null ? ' · ' + v.intervention.montant_ht_declare + ' € HT' : '',
+        v.intervention.paye ? ' · Client réglé' : '') : null,
+      v.statut === 'confirme' && (typeof demoRequest !== 'function' || Date.parse(v.fin) <= Date.now()) ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null)));
   },
   'Partenaires': async () => {
     const r = await api('GET', '/partenariats');

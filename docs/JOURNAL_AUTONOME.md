@@ -109,3 +109,6 @@ L’accueil donne priorité aux rappels et au prochain rendez-vous confirmé sur
 
 Les huit onglets existants utilisent des exemples isolés en mémoire dans le navigateur. Les rappels, les commissions et les réglages peuvent être modifiés pour la durée de la visite. La démo fonctionne sans base, sans compte et sans fournisseur. Parcours et limites dans [Interfaces de démonstration](INTERFACES_DEMO.md).
 Le parcours Partenaires simule les invitations, les réponses, la suspension et la reprise dans le navigateur.
+
+La démo inclut un rendez-vous passé pour tester la déclaration d’intervention, avec résultat, montant HT et règlement visibles ensuite sur la fiche. Le rendez-vous futur reste confirmé.
+Lors de cette vérification, le scénario d’appel N6b a échoué une fois (aucune proposition de mission reçue). La relance complète a réussi avec 210 tests sur 210.

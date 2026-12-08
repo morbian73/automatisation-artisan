@@ -31,6 +31,22 @@ it('isole la démo des comptes réels et réinitialise les rappels à chaque vis
       'actif',
     ]);
     const count = "demoRequest('GET','/tableau-de-bord').donnees.demandes_a_rappeler";
+    const declaration = `
+      const path = '/rendez-vous/visite-passee/intervention';
+      const invalid = demoRequest('POST', path, {statut:'realisee', montant_ht:'-15'});
+      const saved = demoRequest('POST', path, {statut:'realisee', montant_ht:'180,50', paye:true});
+      const duplicate = demoRequest('POST', path, {statut:'non_realisee'});
+      const [past, future] = demoRequest('GET', '/rendez-vous').donnees;
+      [invalid.ok, saved.ok, duplicate.ok, past.statut, past.intervention, future.statut];
+    `;
+    expect(runInNewContext(script + declaration)).toEqual([
+      false,
+      true,
+      false,
+      'termine',
+      { statut: 'realisee', montant_ht_declare: '180.50', paye: true },
+      'confirme',
+    ]);
     expect(runInNewContext(script + ";demoRequest('PATCH','/demandes/fuite');" + count)).toBe(1);
     expect(runInNewContext(script + ';' + count)).toBe(2);
   } finally {
