@@ -33,3 +33,5 @@ Ouvrir les rappels, traiter celui de Camille et revenir à l’accueil. Le compt
 Dans Rendez-vous, « Voir la semaine » répartit les visites fictives du lundi au dimanche, en heure de Paris. Utiliser « Semaine suivante » pour trouver Charlie Démo. La liste montre aussi une visite annulée chez Noa Démo.
 
 Dans « Premier démarrage », modifier le nom, le métier, la zone, les jours, les horaires et les interventions. L’agenda et la ligne sont simulés. Les réglages restent dans l’onglet et les visites d’exemple gardent leurs créneaux.
+
+Dans « Administration », consulter deux entreprises fictives, leur activité sur 30 jours et un appel en erreur. Cet aperçu permet de vérifier les informations à afficher. Les coûts sont simulés.

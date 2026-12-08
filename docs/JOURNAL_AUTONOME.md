@@ -116,3 +116,5 @@ Lors de cette vérification, le scénario d’appel N6b a échoué une fois (auc
 La vue semaine est expérimentée dans la démo avec les mêmes fiches que la liste. Elle regroupe les visites par date civile à Paris. La connexion à l’agenda réel reste à vérifier.
 
 Le premier démarrage de la démo utilise un formulaire unique prérempli. Le nom enregistré se retrouve dans l’en-tête et les paramètres ; aucune configuration réelle n’est envoyée.
+
+L’aperçu administrateur de la démo est en lecture seule. Les exemples reprennent les champs de l’API protégée. L’accès administrateur connecté reste à raccorder.

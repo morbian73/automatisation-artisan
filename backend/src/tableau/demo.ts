@@ -80,6 +80,11 @@ function demoRequest(method, path, body) {
     return ok({...call, outils:[], transcription:call.resume.description});
   }
   const pages = {
+    '/admin/entreprises':[
+      {id:'alpes', raison_sociale:company.raison_sociale, offre:'Démo', actif:true, appels_30_jours:24, minutes_30_jours:68, cout_voix_30_jours_eur:'8.16'},
+      {id:'lac', raison_sociale:'Atelier Démo Lac', offre:'Démo', actif:false, appels_30_jours:0, minutes_30_jours:0, cout_voix_30_jours_eur:'0'}
+    ],
+    '/admin/appels':[{id:'appel-demo-erreur', entreprise_id:'alpes', debut:at(-3), duree_s:42, issue:'erreur'}],
     '/moi':{entreprise:company.raison_sociale, email:'Démonstration · données fictives'},
     '/configuration-demo':demoProfile,
     '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:visits.filter(v => v.statut === 'confirme' && Date.parse(v.debut) >= start).length, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},

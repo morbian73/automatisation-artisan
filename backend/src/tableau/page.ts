@@ -151,6 +151,24 @@ async function premierDemarrage() {
       el('input', {type:'submit', value:'Enregistrer la configuration'})));
 }
 
+async function administrationDemo() {
+  const [entreprises, appels] = await Promise.all([api('GET', '/admin/entreprises'), api('GET', '/admin/appels')]);
+  const euros = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
+  const noms = new Map(entreprises.donnees.map(e => [e.id, e.raison_sociale]));
+  afficher(el('h1', {}, 'Administration'),
+    el('p', {}, 'Aperçu en lecture seule. Entreprises, appels et coûts fictifs.'),
+    el('h2', {}, 'Entreprises et activité sur 30 jours'),
+    entreprises.donnees.map(e => carte(
+      el('h3', {}, e.raison_sociale),
+      el('p', {}, e.actif ? 'Active' : 'Inactive'),
+      el('p', {}, e.appels_30_jours, ' appels · ', e.minutes_30_jours, ' min'),
+      el('p', {}, 'Coût voix simulé : ', euros.format(Number(e.cout_voix_30_jours_eur))))),
+    el('h2', {}, 'Appels en erreur'),
+    appels.donnees.length ? appels.donnees.map(a => carte(
+      el('h3', {}, noms.get(a.entreprise_id) || 'Entreprise inconnue'),
+      el('p', {}, quand(a.debut), ' · ', a.duree_s, ' s · ', ISSUES[a.issue]))) : vide('Aucun appel en erreur.'));
+}
+
 const PAGES = {
   ...(typeof demoRequest === 'function' ? {'Premier démarrage': premierDemarrage} : {}),
   'Accueil': async () => {
@@ -281,6 +299,7 @@ const PAGES = {
         coche('devis_en_message', 'Demandes de devis : prendre un message plutôt qu’un rendez-vous', a.devis_en_message !== false),
         el('input', { type: 'submit', value: 'Enregistrer' })));
   },
+  ...(typeof demoRequest === 'function' ? {'Administration': administrationDemo} : {}),
 };
 
 async function detailAppel(id) {
