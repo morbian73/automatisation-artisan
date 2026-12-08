@@ -145,7 +145,8 @@ const PAGES = {
       agir('POST', '/partenariats/invitations', { contact: f.get('contact'), taux_commission: Number(f.get('taux')) }, PAGES['Partenaires']);
     } },
       el('h3', {}, 'Inviter un artisan déjà inscrit'),
-      el('label', {}, 'Son e-mail ou son téléphone'), el('input', { name: 'contact', required: true }),
+      typeof demoRequest === 'function' ? el('p', {}, 'Le contact fictif est prérempli. Aucun message ne sera envoyé.') : null,
+      el('label', {for:'contact'}, 'Son e-mail ou son téléphone'), el('input', { id:'contact', name: 'contact', value: typeof demoRequest === 'function' ? demoContact : '', required: true }),
       el('label', {}, 'Commission proposée (% du montant HT)'), el('input', { name: 'taux', type: 'number', min: '0', max: '50', step: '0.5', value: '10', required: true }),
       el('input', { type: 'submit', value: 'Envoyer l’invitation' }));
     const bouton = (texte, action, id) => el('button', { classe: 'action secondaire', onclick: () => agir('POST', '/partenariats/' + id + '/' + action, undefined, PAGES['Partenaires']) }, texte);

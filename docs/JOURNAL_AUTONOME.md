@@ -108,3 +108,4 @@ L’accueil donne priorité aux rappels et au prochain rendez-vous confirmé sur
 ### Démonstration du tableau de bord — 8 décembre 2026
 
 Les huit onglets existants utilisent des exemples isolés en mémoire dans le navigateur. Les rappels, les commissions et les réglages peuvent être modifiés pour la durée de la visite. La démo fonctionne sans base, sans compte et sans fournisseur. Parcours et limites dans [Interfaces de démonstration](INTERFACES_DEMO.md).
+Le parcours Partenaires simule les invitations, les réponses, la suspension et la reprise dans le navigateur.

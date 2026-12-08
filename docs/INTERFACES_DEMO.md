@@ -28,4 +28,4 @@ Ce document prépare le contenu de la démonstration. La mise en page, les coule
 
 Depuis le dossier du projet, lancer `node backend/scripts/demo-tableau.ts`, puis ouvrir http://127.0.0.1:4011/demo. Cette commande démarre uniquement la démonstration. Après un redémarrage du serveur habituel, la démo est aussi disponible via le lien sur la page de connexion en développement.
 
-Ouvrir les rappels, traiter celui de Camille et revenir à l’accueil. Le compteur passe de deux à un. Le bouton « Recommencer la démo » restaure les exemples. Les modifications restent dans l’onglet. Les invitations, déclarations d’intervention et actions sur les partenariats restent à essayer dans le parcours connecté.
+Ouvrir les rappels, traiter celui de Camille et revenir à l’accueil. Le compteur passe de deux à un. Le bouton « Recommencer la démo » restaure les exemples. Les modifications restent dans l’onglet. Dans Partenaires, envoyer l’invitation préremplie ou accepter celle de l’Atelier Démo des Bains. Les déclarations d’intervention restent à essayer dans le parcours connecté.
