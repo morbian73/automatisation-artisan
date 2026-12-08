@@ -91,7 +91,16 @@ function demoRequest(method, path, body) {
     '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':visits,
     '/partenariats':partners,
     '/missions?sens=donnees':[{categorie:'Chauffe-eau', commune:'Annecy', statut:'En recherche', lancee_le:at(-1)}],
-    '/missions?sens=recues':[], '/commissions':[commission], '/entreprise':company
+    '/missions?sens=recues':[
+      {id:'mission-attente', categorie:'Fuite', commune:'Aix-les-Bains', reponse:'en_attente',
+        apporteur:'Atelier Démo des Bains', creneau:{debut:at(12), fin:at(13)}, client:null, adresse:null},
+      {id:'mission-acceptee', categorie:'Chauffage', commune:'Chambéry', reponse:'acceptee',
+        apporteur:'Atelier Démo Lac', creneau:{debut:visit.debut, fin:visit.fin}, rendez_vous_id:visit.id,
+        client:{nom:'Lou Démo', telephone:'+33639980042'}, adresse:visit.adresse},
+      {id:'mission-expiree', categorie:'Canalisation bouchée', commune:'Annecy', reponse:'expiree',
+        apporteur:'Atelier Démo Lac', creneau:{debut:at(-24), fin:at(-23)}, client:null, adresse:null}
+    ],
+    '/commissions':[commission], '/entreprise':company
   };
   return ok(pages[path]);
 }

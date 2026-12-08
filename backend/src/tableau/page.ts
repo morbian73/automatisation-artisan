@@ -248,6 +248,7 @@ const PAGES = {
   },
   'Missions': async () => {
     const [donnees, recues] = await Promise.all([api('GET', '/missions?sens=donnees'), api('GET', '/missions?sens=recues')]);
+    const reponses = {en_attente:'En attente', acceptee:'Acceptée', refusee:'Refusée', expiree:'Expirée', annulee:'Annulée'};
     afficher(
       el('h2', {}, 'Missions transmises'),
       donnees.donnees.length === 0 ? vide('Aucune.') : donnees.donnees.map((m) => carte(
@@ -257,9 +258,11 @@ const PAGES = {
       el('h2', {}, 'Missions reçues'),
       recues.donnees.length === 0 ? vide('Aucune.') : recues.donnees.map((m) => carte(
         el('h3', {}, m.categorie, ' · ', m.commune || ''),
-        el('p', {}, el('span', { classe: 'puce' }, m.reponse), 'Proposée par ', m.apporteur),
-        el('p', { classe: 'gris' }, quand(m.creneau.debut)),
-        m.client ? el('p', {}, m.client.nom || 'Client', ' — ', tel(m.client.telephone), ' — ', m.adresse || '') : null)));
+        el('p', {}, el('span', { classe: 'puce' }, reponses[m.reponse] || m.reponse), 'Proposée par ', m.apporteur),
+        el('p', { classe: 'gris' }, m.reponse === 'acceptee' && m.rendez_vous_id ? 'Rendez-vous confirmé : ' : 'Créneau proposé : ', quand(m.creneau.debut)),
+        m.reponse === 'acceptee' && (m.client || m.adresse)
+          ? el('p', {}, [m.client?.nom, m.client?.telephone && tel(m.client.telephone), m.adresse].filter(Boolean).join(' · '))
+          : null)));
   },
   'Commissions': async () => {
     const r = await api('GET', '/commissions');
