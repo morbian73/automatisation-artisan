@@ -16,6 +16,11 @@ const cancelledVisit = {...visit, id:'visite-annulee', debut:at(48), fin:at(49),
 const laterVisit = {...visit, id:'visite-suivante', debut:at(168), fin:at(169), client:{nom:'Charlie Démo'}};
 const visits = [pastVisit, visit, cancelledVisit, laterVisit];
 const company = {raison_sociale:'Atelier Démo Alpes', numeros:[], accueil_effectif:'Bonjour, je suis votre assistant virtuel.', assistant:{}};
+let demoProfile = {
+  entreprise: company.raison_sociale, metier:'Plomberie et chauffage', zone:'Chambéry',
+  jours:['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'], ouverture:'08:00', fermeture:'17:00',
+  categories:['Fuite', 'Chauffe-eau']
+};
 const demoContact = 'montagne@example.invalid';
 const partners = [
   {id:'lac', autre_entreprise:'Atelier Démo Lac', statut:'actif', mon_role:'apporteur', taux_commission:10, priorite:1},
@@ -41,6 +46,15 @@ function updatePartnership(path, body) {
 function demoRequest(method, path, body) {
   if (method === 'POST' && path.startsWith('/partenariats/')) return updatePartnership(path, body);
   const ok = donnees => ({ok:true, statut:200, donnees});
+  if (method === 'PATCH' && path === '/configuration-demo') {
+    if (!body.entreprise || !body.zone || body.jours.length === 0 || body.categories.length === 0 ||
+        !body.ouverture || !body.fermeture || body.ouverture >= body.fermeture) {
+      return {ok:false, statut:400, donnees:{etat:'Renseignez le nom et la zone, choisissez au moins un jour et une intervention, puis vérifiez les horaires.'}};
+    }
+    demoProfile = body;
+    company.raison_sociale = body.entreprise;
+    return ok(demoProfile);
+  }
   if (method === 'POST' && path === '/rendez-vous/visite-passee/intervention') {
     const montant = body.montant_ht?.trim().replace(',', '.');
     if (pastVisit.intervention || !['realisee', 'non_realisee'].includes(body.statut) ||
@@ -66,7 +80,8 @@ function demoRequest(method, path, body) {
     return ok({...call, outils:[], transcription:call.resume.description});
   }
   const pages = {
-    '/moi':{entreprise:'Atelier Démo Alpes', email:'Démonstration · données fictives'},
+    '/moi':{entreprise:company.raison_sociale, email:'Démonstration · données fictives'},
+    '/configuration-demo':demoProfile,
     '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:visits.filter(v => v.statut === 'confirme' && Date.parse(v.debut) >= start).length, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},
     '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':visits,
     '/partenariats':partners,

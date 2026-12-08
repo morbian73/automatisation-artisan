@@ -114,3 +114,5 @@ La démo inclut un rendez-vous passé pour tester la déclaration d’interventi
 Lors de cette vérification, le scénario d’appel N6b a échoué une fois (aucune proposition de mission reçue). La relance complète a réussi avec 210 tests sur 210.
 
 La vue semaine est expérimentée dans la démo avec les mêmes fiches que la liste. Elle regroupe les visites par date civile à Paris. La connexion à l’agenda réel reste à vérifier.
+
+Le premier démarrage de la démo utilise un formulaire unique prérempli. Le nom enregistré se retrouve dans l’en-tête et les paramètres ; aucune configuration réelle n’est envoyée.

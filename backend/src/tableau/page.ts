@@ -113,7 +113,46 @@ async function agir(methode, chemin, corps, recharger) {
   else await recharger();
 }
 
+async function premierDemarrage() {
+  const {donnees: profil} = await api('GET', '/configuration-demo');
+  const champ = (nom, label, type, max) => el('label', {}, label,
+    el('input', {name:nom, type, value:profil[nom], maxlength:max, required:true}));
+  const choix = (nom, valeurs) => valeurs.map(valeur =>
+    el('label', {}, el('input', {type:'checkbox', name:nom, value:valeur, checked:profil[nom].includes(valeur)}), valeur));
+  afficher(el('h1', {}, 'Premier démarrage'),
+    carte(el('p', {}, 'Agenda simulé : prêt'), el('p', {}, 'Ligne téléphonique simulée : prête'),
+      el('p', {}, 'Ces réglages servent à la démonstration. Les rendez-vous d’exemple sont déjà préparés.')),
+    el('form', {classe:'carte', onsubmit:async (ev) => {
+      ev.preventDefault();
+      const formulaire = new FormData(ev.target);
+      const profil = {
+        entreprise:formulaire.get('entreprise').trim(), metier:formulaire.get('metier'),
+        zone:formulaire.get('zone').trim(), jours:formulaire.getAll('jours'),
+        ouverture:formulaire.get('ouverture'), fermeture:formulaire.get('fermeture'),
+        categories:formulaire.getAll('categories')
+      };
+      await agir('PATCH', '/configuration-demo', profil, async () => {
+        document.getElementById('qui').textContent = profil.entreprise + ' — Démonstration · données fictives';
+        await premierDemarrage();
+        alerte('Configuration fictive enregistrée.');
+      });
+    }},
+      champ('entreprise', 'Nom de l’entreprise', 'text', 100),
+      el('label', {}, 'Métier', el('select', {name:'metier'},
+        ['Plomberie et chauffage', 'Plomberie', 'Chauffage'].map(metier =>
+          el('option', {value:metier, selected:metier === profil.metier}, metier)))),
+      champ('zone', 'Zone d’intervention (communes)', 'text', 150),
+      el('fieldset', {}, el('legend', {}, 'Jours travaillés'),
+        choix('jours', ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'])),
+      champ('ouverture', 'Heure de début', 'time'),
+      champ('fermeture', 'Heure de fin', 'time'),
+      el('fieldset', {}, el('legend', {}, 'Types d’intervention'),
+        choix('categories', ['Fuite','Canalisation bouchée','Chauffe-eau','Chauffage','Installation','Dépannage','Devis'])),
+      el('input', {type:'submit', value:'Enregistrer la configuration'})));
+}
+
 const PAGES = {
+  ...(typeof demoRequest === 'function' ? {'Premier démarrage': premierDemarrage} : {}),
   'Accueil': async () => {
     const r = await api('GET', '/tableau-de-bord');
     const d = r.donnees;
