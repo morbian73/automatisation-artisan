@@ -169,6 +169,29 @@ async function administrationDemo() {
       el('p', {}, quand(a.debut), ' · ', a.duree_s, ' s · ', ISSUES[a.issue]))) : vide('Aucun appel en erreur.'));
 }
 
+const REPONSES_MISSION = {en_attente:'En attente', acceptee:'Acceptée', refusee:'Refusée', expiree:'Expirée', annulee:'Annulée'};
+const LIEN_PROPOSITION = '#proposition/';
+async function ouvrirPropositionDemo() {
+  const id = location.hash.slice(LIEN_PROPOSITION.length);
+  const chemin = '/propositions-demo/' + id;
+  const resultat = await api('GET', chemin);
+  const retour = el('button', {classe:'action secondaire', onclick:()=>ouvrir('Missions')}, 'Retour aux missions');
+  if (!resultat.ok) return afficher(el('h1', {}, 'Proposition introuvable'), retour);
+  const m = resultat.donnees;
+  const repondre = decision => agir('POST', chemin, {decision}, ouvrirPropositionDemo);
+  afficher(el('h1', {}, 'Proposition partenaire · Démo'),
+    carte(el('h2', {}, m.categorie, ' · ', m.commune),
+      el('p', {}, 'Proposée par ', m.apporteur),
+      el('p', {role:'status'}, REPONSES_MISSION[m.reponse]),
+      el('p', {}, m.rendez_vous_id ? 'Rendez-vous confirmé dans la démo : ' : 'Créneau proposé : ', quand(m.creneau.debut)),
+      m.reponse === 'acceptee' ? el('p', {}, [m.client.nom, tel(m.client.telephone), m.adresse].join(' · ')) : null,
+      m.reponse === 'en_attente' ? [
+        el('button', {classe:'action', onclick:()=>repondre('accepter')}, 'Accepter la proposition'),
+        el('button', {classe:'action secondaire', onclick:()=>repondre('refuser')}, 'Refuser la proposition')
+      ] : null),
+    retour);
+}
+
 const PAGES = {
   ...(typeof demoRequest === 'function' ? {'Premier démarrage': premierDemarrage} : {}),
   'Accueil': async () => {
@@ -248,7 +271,6 @@ const PAGES = {
   },
   'Missions': async () => {
     const [donnees, recues] = await Promise.all([api('GET', '/missions?sens=donnees'), api('GET', '/missions?sens=recues')]);
-    const reponses = {en_attente:'En attente', acceptee:'Acceptée', refusee:'Refusée', expiree:'Expirée', annulee:'Annulée'};
     afficher(
       el('h2', {}, 'Missions transmises'),
       donnees.donnees.length === 0 ? vide('Aucune.') : donnees.donnees.map((m) => carte(
@@ -258,11 +280,12 @@ const PAGES = {
       el('h2', {}, 'Missions reçues'),
       recues.donnees.length === 0 ? vide('Aucune.') : recues.donnees.map((m) => carte(
         el('h3', {}, m.categorie, ' · ', m.commune || ''),
-        el('p', {}, el('span', { classe: 'puce' }, reponses[m.reponse] || m.reponse), 'Proposée par ', m.apporteur),
+        el('p', {}, el('span', { classe: 'puce' }, REPONSES_MISSION[m.reponse] || m.reponse), 'Proposée par ', m.apporteur),
         el('p', { classe: 'gris' }, m.reponse === 'acceptee' && m.rendez_vous_id ? 'Rendez-vous confirmé : ' : 'Créneau proposé : ', quand(m.creneau.debut)),
         m.reponse === 'acceptee' && (m.client || m.adresse)
           ? el('p', {}, [m.client?.nom, m.client?.telephone && tel(m.client.telephone), m.adresse].filter(Boolean).join(' · '))
-          : null)));
+          : null,
+        typeof demoRequest === 'function' ? el('a', {href:LIEN_PROPOSITION + m.id}, 'Ouvrir la proposition · ' + m.categorie) : null)));
   },
   'Commissions': async () => {
     const r = await api('GET', '/commissions');
@@ -330,6 +353,9 @@ function declarer(id) {
 }
 
 async function ouvrir(nom) {
+  if (typeof demoRequest === 'function' && location.hash.startsWith(LIEN_PROPOSITION)) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   for (const b of onglets.children) b.classList.toggle('actif', b.textContent === nom);
   afficher(el('p', { classe: 'gris' }, 'Chargement…'));
   try { await PAGES[nom](); } catch (e) { afficher(el('div', { classe: 'message' }, 'Impossible de charger cette page.')); }
@@ -355,6 +381,11 @@ async function demarrer() {
   else bouton.onclick = async () => { await api('POST', '/auth/deconnexion', {}); ecranConnexion('Vous êtes déconnecté.'); };
   onglets.replaceChildren(...Object.keys(PAGES).map((nom) => el('button', { onclick: () => ouvrir(nom) }, nom)));
   onglets.hidden = false;
+  if (typeof demoRequest === 'function') {
+    window.addEventListener('hashchange', () => location.hash.startsWith(LIEN_PROPOSITION)
+      ? ouvrirPropositionDemo() : ouvrir('Missions'));
+    if (location.hash.startsWith(LIEN_PROPOSITION)) return ouvrirPropositionDemo();
+  }
   ouvrir('Accueil');
 }
 demarrer();

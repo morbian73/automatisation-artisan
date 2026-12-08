@@ -15,6 +15,35 @@ const pastVisit = {id:'visite-passee', debut:at(-2), fin:at(-1), statut:'confirm
 const cancelledVisit = {...visit, id:'visite-annulee', debut:at(48), fin:at(49), statut:'annule', client:{nom:'Noa Démo'}};
 const laterVisit = {...visit, id:'visite-suivante', debut:at(168), fin:at(169), client:{nom:'Charlie Démo'}};
 const visits = [pastVisit, visit, cancelledVisit, laterVisit];
+const receivedMissions = [
+  {id:'mission-attente', categorie:'Fuite', commune:'Aix-les-Bains', reponse:'en_attente',
+    apporteur:'Atelier Démo des Bains', creneau:{debut:at(12), fin:at(13)}, client:null, adresse:null},
+  {id:'mission-acceptee', categorie:'Chauffage', commune:'Chambéry', reponse:'acceptee',
+    apporteur:'Atelier Démo Lac', creneau:{debut:visit.debut, fin:visit.fin}, rendez_vous_id:visit.id,
+    client:{nom:'Lou Démo', telephone:'+33639980042'}, adresse:visit.adresse},
+  {id:'mission-expiree', categorie:'Canalisation bouchée', commune:'Annecy', reponse:'expiree',
+    apporteur:'Atelier Démo Lac', creneau:{debut:at(-24), fin:at(-23)}, client:null, adresse:null}
+];
+function respondToDemoMission(mission, decision) {
+  if (mission.reponse !== 'en_attente') return 'Cette proposition a déjà reçu une réponse ou a expiré.';
+  if (decision === 'refuser') {
+    mission.reponse = 'refusee';
+    return null;
+  }
+  if (decision !== 'accepter') return 'Réponse inconnue.';
+  const {debut, fin} = mission.creneau;
+  if (Date.parse(debut) <= Date.now() ||
+      visits.some(v => v.statut === 'confirme' && v.debut < fin && debut < v.fin)) {
+    return 'Ce créneau fictif n’est plus disponible.';
+  }
+  const booking = {
+    id:mission.id, debut, fin, statut:'confirme', adresse:'Adresse de démonstration, Aix-les-Bains',
+    artisan:{prenom:'Morgan'}, client:{nom:'Maël Démo', telephone:'+33639980043'}, mission:{id:mission.id}
+  };
+  visits.push(booking);
+  Object.assign(mission, {reponse:'acceptee', rendez_vous_id:booking.id, client:booking.client, adresse:booking.adresse});
+  return null;
+}
 const company = {raison_sociale:'Atelier Démo Alpes', numeros:[], accueil_effectif:'Bonjour, je suis votre assistant virtuel.', assistant:{}};
 let demoProfile = {
   entreprise: company.raison_sociale, metier:'Plomberie et chauffage', zone:'Chambéry',
@@ -46,6 +75,14 @@ function updatePartnership(path, body) {
 function demoRequest(method, path, body) {
   if (method === 'POST' && path.startsWith('/partenariats/')) return updatePartnership(path, body);
   const ok = donnees => ({ok:true, statut:200, donnees});
+  if (path.startsWith('/propositions-demo/')) {
+    const mission = receivedMissions.find(m => path === '/propositions-demo/' + m.id);
+    if (!mission) return {ok:false, statut:404, donnees:{etat:'Proposition introuvable.'}};
+    if (method === 'GET') return ok(mission);
+    if (method !== 'POST') return {ok:false, statut:405, donnees:{etat:'Action indisponible.'}};
+    const erreur = respondToDemoMission(mission, body?.decision);
+    return erreur ? {ok:false, statut:409, donnees:{etat:erreur}} : ok(mission);
+  }
   if (method === 'PATCH' && path === '/configuration-demo') {
     if (!body.entreprise || !body.zone || body.jours.length === 0 || body.categories.length === 0 ||
         !body.ouverture || !body.fermeture || body.ouverture >= body.fermeture) {
@@ -88,18 +125,10 @@ function demoRequest(method, path, body) {
     '/moi':{entreprise:company.raison_sociale, email:'Démonstration · données fictives'},
     '/configuration-demo':demoProfile,
     '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:visits.filter(v => v.statut === 'confirme' && Date.parse(v.debut) >= start).length, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},
-    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':visits,
+    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':[...visits].sort((a,b)=>a.debut.localeCompare(b.debut)),
     '/partenariats':partners,
     '/missions?sens=donnees':[{categorie:'Chauffe-eau', commune:'Annecy', statut:'En recherche', lancee_le:at(-1)}],
-    '/missions?sens=recues':[
-      {id:'mission-attente', categorie:'Fuite', commune:'Aix-les-Bains', reponse:'en_attente',
-        apporteur:'Atelier Démo des Bains', creneau:{debut:at(12), fin:at(13)}, client:null, adresse:null},
-      {id:'mission-acceptee', categorie:'Chauffage', commune:'Chambéry', reponse:'acceptee',
-        apporteur:'Atelier Démo Lac', creneau:{debut:visit.debut, fin:visit.fin}, rendez_vous_id:visit.id,
-        client:{nom:'Lou Démo', telephone:'+33639980042'}, adresse:visit.adresse},
-      {id:'mission-expiree', categorie:'Canalisation bouchée', commune:'Annecy', reponse:'expiree',
-        apporteur:'Atelier Démo Lac', creneau:{debut:at(-24), fin:at(-23)}, client:null, adresse:null}
-    ],
+    '/missions?sens=recues':receivedMissions,
     '/commissions':[commission], '/entreprise':company
   };
   return ok(pages[path]);

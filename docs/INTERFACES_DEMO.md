@@ -11,7 +11,7 @@ Ce document prépare le contenu de la démonstration. La mise en page, les coule
 | À rappeler | Comprendre le motif, rappeler puis marquer la demande comme traitée. | Camille Démo signale une fuite en cours. Alix Démo demande un devis sans urgence. |
 | Rendez-vous | Consulter la liste, la semaine et le détail d’une visite. | Entretien confirmé demain à 10 h chez Lou Démo. Ajouter une visite annulée pour vérifier la distinction. |
 | Partenaires | Inviter un artisan, consulter la priorité et les conditions du partenariat. | Atelier Démo Lac, partenaire actif à Annecy, et une seconde invitation en attente. |
-| Missions données et reçues | Suivre une proposition et sa réponse, consulter le résultat côté expéditeur et côté destinataire. | Une mission transmise et trois missions reçues en lecture seule : en attente, acceptée avec rendez-vous confirmé, expirée. Seule la mission acceptée affiche les coordonnées fictives. |
+| Missions données et reçues | Suivre une proposition et sa réponse, consulter le résultat côté expéditeur et côté destinataire. | Une mission transmise et trois missions reçues : en attente, acceptée avec rendez-vous confirmé, expirée. Seule la mission acceptée affiche les coordonnées fictives. |
 | Intervention et commissions | Déclarer une intervention réalisée, lire le montant dû puis enregistrer le paiement reçu. | Une autre mission déjà réalisée, 200 € HT à 10 %, soit 20 € de commission. |
 | Paramètres | Modifier le message d’accueil et les préférences de transfert. | Accueil annonçant un assistant virtuel, transfert simulé vers l’artisan. |
 | Administration | Consulter les entreprises pilotes, les coûts et les appels en erreur avec un compte administrateur. | Deux ateliers fictifs et un appel en erreur. Identifier explicitement les coûts simulés. |
@@ -35,3 +35,5 @@ Dans Rendez-vous, « Voir la semaine » répartit les visites fictives du lundi 
 Dans « Premier démarrage », modifier le nom, le métier, la zone, les jours, les horaires et les interventions. L’agenda et la ligne sont simulés. Les réglages restent dans l’onglet et les visites d’exemple gardent leurs créneaux.
 
 Dans « Administration », consulter deux entreprises fictives, leur activité sur 30 jours et un appel en erreur. Cet aperçu permet de vérifier les informations à afficher. Les coûts sont simulés.
+
+Dans « Missions », ouvrir la proposition « Fuite » pour l’accepter ou la refuser. L’acceptation vérifie le créneau dans l’agenda fictif de l’onglet et ajoute la visite dans « Rendez-vous ». Pour essayer le refus après avoir accepté, cliquer sur « Recommencer la démo ». La proposition « Canalisation bouchée » est déjà expirée.

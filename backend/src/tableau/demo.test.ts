@@ -49,6 +49,29 @@ it('isole la démo des comptes réels et réinitialise les rappels à chaque vis
     ]);
     expect(runInNewContext(script + ";demoRequest('PATCH','/demandes/fuite');" + count)).toBe(1);
     expect(runInNewContext(script + ';' + count)).toBe(2);
+    const missionResponse = (decision: string) => `
+      const path = '/propositions-demo/mission-attente';
+      const before = demoRequest('GET', path).donnees.client;
+      const response = demoRequest('POST', path, {decision:${JSON.stringify(decision)}});
+      const repeat = demoRequest('POST', path, {decision:'accepter'});
+      const expired = demoRequest('POST', '/propositions-demo/mission-expiree', {decision:'accepter'});
+      [before, response.donnees.reponse, repeat.ok, expired.ok,
+        demoRequest('GET','/rendez-vous').donnees.some(v => v.id === 'mission-attente')];
+    `;
+    expect(runInNewContext(script + missionResponse('accepter'))).toEqual([
+      null,
+      'acceptee',
+      false,
+      false,
+      true,
+    ]);
+    expect(runInNewContext(script + missionResponse('refuser'))).toEqual([
+      null,
+      'refusee',
+      false,
+      false,
+      false,
+    ]);
   } finally {
     await Promise.all([app.close(), production.close()]);
   }
