@@ -78,7 +78,7 @@ export function creerApp(deps: Dependances): FastifyInstance {
   enregistrerRoutesMission(app, deps);
   enregistrerRoutesAuth(app, deps);
   enregistrerRoutesTableau(app, deps);
-  enregistrerPageTableau(app);
+  enregistrerPageTableau(app, deps.config.NODE_ENV !== 'production');
   // Routes « bac à sable » : jamais en production.
   if (deps.config.NODE_ENV !== 'production') enregistrerRoutesDev(app, deps);
 

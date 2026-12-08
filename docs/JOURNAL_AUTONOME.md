@@ -104,3 +104,7 @@ Pour chaque étape 4 à 8, je peux écrire l'adaptateur et te guider clic par cl
 ### Parcours de rappel du tableau de bord — 8 décembre 2026
 
 L’accueil donne priorité aux rappels et au prochain rendez-vous confirmé sur les 14 jours consultés. Les demandes urgentes arrivent en tête. Sur téléphone, le lien « Appeler » ouvre le composeur. L’artisan marque ensuite lui-même la demande comme traitée. Le contrôle dans Edge avec deux demandes fictives a vérifié l’ordre, la cible du lien, la disparition de la demande après traitement, le message de confirmation et l’absence de débordement horizontal au format testé. L’observation d’un artisan sur son propre téléphone reste à faire.
+
+### Démonstration du tableau de bord — 8 décembre 2026
+
+Les huit onglets existants utilisent des exemples isolés en mémoire dans le navigateur. Les rappels, les commissions et les réglages peuvent être modifiés pour la durée de la visite. La démo fonctionne sans base, sans compte et sans fournisseur. Parcours et limites dans [Interfaces de démonstration](INTERFACES_DEMO.md).

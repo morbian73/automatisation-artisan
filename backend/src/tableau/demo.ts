@@ -1,0 +1,56 @@
+import type { FastifyInstance } from 'fastify';
+
+// Ce script vit uniquement dans l’onglet de démonstration. Aucune requête métier ne sort du navigateur.
+const fixture = String.raw`
+const start = Date.now();
+const at = hours => new Date(start + hours * 3600000).toISOString();
+const requests = [
+  {id:'devis', client:{nom:'Alix Démo'}, urgence:false, commune:'Annecy', description:'Devis pour un lavabo.', cree_le:at(-2)},
+  {id:'fuite', client:{nom:'Camille Démo'}, urgence:true, commune:'Chambéry', description:'Fuite en cours sous l’évier.', cree_le:at(-1)}
+];
+const calls = requests.map(d => ({id:d.id, debut:d.cree_le, issue:'message', resume:d}));
+const commission = {id:'suivi', sens:'a_recevoir', autre_entreprise:'Atelier Démo Lac', montant_eur:20, taux:10, montant_ht_eur:200, categorie:'Chauffage', date_mission:at(-72), statut:'due'};
+const visit = {id:'visite', debut:at(24), fin:at(25), statut:'confirme', adresse:'Adresse de démonstration, Chambéry', artisan:{prenom:'Morgan'}, client:{nom:'Lou Démo'}};
+const company = {raison_sociale:'Atelier Démo Alpes', numeros:[], accueil_effectif:'Bonjour, je suis votre assistant virtuel.', assistant:{}};
+function demoRequest(method, path, body) {
+  const ok = donnees => ({ok:true, statut:200, donnees});
+  if (method === 'PATCH' && path.startsWith('/demandes/')) {
+    const index = requests.findIndex(d => path === '/demandes/' + d.id);
+    if (index >= 0) requests.splice(index,1);
+    return ok({});
+  }
+  if (method === 'PATCH' && path === '/commissions/suivi') { commission.statut='payee'; return ok({}); }
+  if (method === 'PATCH' && path === '/entreprise/assistant') {
+    company.assistant = body; company.accueil_effectif = 'Bonjour, je suis votre assistant virtuel. ' + (body.message_accueil || ''); return ok({});
+  }
+  if (method !== 'GET') return {ok:false, statut:400, donnees:{etat:'Cette action est réservée au compte artisan.'}};
+  if (path.startsWith('/appels/')) {
+    const call = calls.find(c => path === '/appels/' + c.id);
+    return ok({...call, outils:[], transcription:call.resume.description});
+  }
+  const pages = {
+    '/moi':{entreprise:'Atelier Démo Alpes', email:'Démonstration · données fictives'},
+    '/tableau-de-bord':{appels_7_jours:calls.length, demandes_a_rappeler:requests.length, dont_urgentes:requests.filter(d=>d.urgence).length, rendez_vous_a_venir:1, missions_en_cours:1, commissions_a_recevoir:Number(commission.statut==='due')},
+    '/demandes?statut=a_rappeler':requests, '/appels':{appels:calls}, '/rendez-vous':[visit],
+    '/partenariats':[{id:'lac', autre_entreprise:'Atelier Démo Lac', statut:'actif', mon_role:'apporteur', taux_commission:10, priorite:1}],
+    '/missions?sens=donnees':[{categorie:'Chauffe-eau', commune:'Annecy', statut:'En recherche', lancee_le:at(-1)}],
+    '/missions?sens=recues':[], '/commissions':[commission], '/entreprise':company
+  };
+  return ok(pages[path]);
+}
+`;
+
+export function registerDemo(app: FastifyInstance, html: string, policy: string): void {
+  app.get('/demo', (_request, reply) =>
+    reply
+      .header('content-security-policy', policy.replace("connect-src 'self'", "connect-src 'none'"))
+      .type('text/html')
+      .send(
+        html.replace(
+          '<script src="/app/app.js">',
+          '<script src="/demo/exemples.js"></script><script src="/app/app.js">',
+        ),
+      ),
+  );
+  app.get('/demo/exemples.js', (_request, reply) => reply.type('text/javascript').send(fixture));
+}

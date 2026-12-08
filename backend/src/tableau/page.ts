@@ -6,6 +6,7 @@
 // Sécurité : toutes les données sont insérées avec `textContent` (jamais de HTML construit à
 // partir de données), et la page est servie avec une politique CSP stricte.
 import type { FastifyInstance } from 'fastify';
+import { registerDemo } from './demo.ts';
 
 const HTML = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
@@ -63,6 +64,7 @@ function el(balise, proprietes, ...enfants) {
   return e;
 }
 async function api(methode, chemin, corps) {
+  if (typeof demoRequest === 'function') return demoRequest(methode, chemin, corps);
   const reponse = await fetch(chemin, {
     method: methode,
     headers: corps === undefined ? {} : { 'content-type': 'application/json' },
@@ -256,7 +258,8 @@ async function demarrer() {
   document.getElementById('qui').textContent = moi.donnees.entreprise + ' — ' + moi.donnees.email;
   const bouton = document.getElementById('deconnexion');
   bouton.hidden = false;
-  bouton.onclick = async () => { await api('POST', '/auth/deconnexion', {}); ecranConnexion('Vous êtes déconnecté.'); };
+  if (typeof demoRequest === 'function') { bouton.textContent = 'Recommencer la démo'; bouton.onclick = () => location.reload(); }
+  else bouton.onclick = async () => { await api('POST', '/auth/deconnexion', {}); ecranConnexion('Vous êtes déconnecté.'); };
   onglets.replaceChildren(...Object.keys(PAGES).map((nom) => el('button', { onclick: () => ouvrir(nom) }, nom)));
   onglets.hidden = false;
   ouvrir('Accueil');
@@ -268,7 +271,8 @@ const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; " +
   "img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
-export function enregistrerPageTableau(app: FastifyInstance): void {
+export function enregistrerPageTableau(app: FastifyInstance, demoEnabled = false): void {
+  if (demoEnabled) registerDemo(app, HTML, CSP);
   app.get('/app', (_requete, reponse) =>
     reponse
       .header('content-security-policy', CSP)
@@ -276,7 +280,11 @@ export function enregistrerPageTableau(app: FastifyInstance): void {
       .header('referrer-policy', 'no-referrer')
       .header('cache-control', 'no-store')
       .type('text/html; charset=utf-8')
-      .send(HTML),
+      .send(
+        demoEnabled
+          ? HTML.replace('<main', '<a href="/demo">Essayer avec des données fictives</a><main')
+          : HTML,
+      ),
   );
   app.get('/app/app.js', (_requete, reponse) =>
     reponse
