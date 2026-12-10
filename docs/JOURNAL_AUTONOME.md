@@ -127,3 +127,5 @@ L’aperçu du SMS client est créé au moment de la confirmation fictive, avec 
 
 À 375 px, le menu natif réduit la navigation de 164 à 82 px au-dessus du contenu dans le navigateur de test. Les principaux boutons font au moins 44 px de haut et les libellés de cases à cocher offrent une zone tactile agrandie. Essai sur téléphone physique restant.
 Premier passage de pnpm verifier : collision de numéro fictif dans le test de reconnaissance client. Relance complète : 210 tests réussis.
+
+Les numéros générés pour les tests utilisent des blocs distincts par processus Vitest et une attribution séquentielle. Le banc d’appels hors Vitest dispose de son propre bloc. Un test vérifie l’attribution des numéros fixes et mobiles.

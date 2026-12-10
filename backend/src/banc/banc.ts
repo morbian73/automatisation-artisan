@@ -21,9 +21,22 @@ import type { Dependances } from '../dependances.ts';
 import { FauxEmail, FauxSms } from '../fournisseurs/messagerie.ts';
 import { FauxGeocodeur } from '../geocodage/geocodeur.ts';
 
-/** Numéro fictif unique (plages réservées à la fiction : 04 65 … et 06 39 …). */
+// Les workers Vitest partagent la base temporaire, mais pas leur mémoire.
+// Chaque worker isolé reçoit un bloc distinct dans une plage sans numéros codés en dur.
+// Le bloc 0 sert au banc d’appels exécuté hors de Vitest.
+const tailleBlocNumeros = 1_000;
+let prochainNumeroFictif = 0;
+
 export function numeroFictif(mobile = false): string {
-  const suite = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const workerId = Number(process.env['VITEST_WORKER_ID'] ?? '0');
+  if (!Number.isInteger(workerId) || workerId < 0 || workerId >= 400) {
+    throw new Error('Identifiant de worker hors de la plage de numéros fictifs.');
+  }
+  if (prochainNumeroFictif >= tailleBlocNumeros) {
+    throw new Error('Bloc de numéros fictifs épuisé pour ce worker.');
+  }
+  const suite = String(500_000 + workerId * tailleBlocNumeros + prochainNumeroFictif);
+  prochainNumeroFictif += 1;
   return mobile ? `+33639${suite}` : `+33465${suite}`;
 }
 
