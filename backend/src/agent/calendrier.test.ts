@@ -41,52 +41,73 @@ const smsVers = (numero: string): string[] =>
   banc.deps.sms.envoyes.filter((s) => s.destinataire === numero).map((s) => s.texte);
 
 describe('scénario N1 : réservation complète chez l’artisan', () => {
-  it('propose 3 vrais créneaux, réserve, crée l’événement et envoie le SMS', async () => {
-    const e = await banc.entreprise();
-    const client = '+33639100001';
-    const { appel, creneaux } = await jusquAuxCreneaux(e, client);
+  it.each([
+    { cas: 'SMS envoyé', client: '+33639100001', panne: false, statutSms: 'envoyee' },
+    { cas: 'fournisseur SMS en panne', client: '+33639100008', panne: true, statutSms: 'echec' },
+    { cas: 'numéro fixe', client: '+33465710050', panne: false, statutSms: null },
+  ])(
+    'confirme le créneau et annonce le SMS à bon escient : $cas',
+    async ({ client, panne, statutSms }) => {
+      const e = await banc.entreprise();
+      const { appel, creneaux } = await jusquAuxCreneaux(e, client);
 
-    expect(creneaux.map((c) => c.libelle_oral)).toEqual([
-      'jeudi 12 novembre entre 10 h et 11 h 30',
-      'jeudi 12 novembre entre 13 h 30 et 15 h',
-      'vendredi 13 novembre entre 8 h et 9 h 30',
-    ]);
+      expect(creneaux.map((c) => c.libelle_oral)).toEqual([
+        'jeudi 12 novembre entre 10 h et 11 h 30',
+        'jeudi 12 novembre entre 13 h 30 et 15 h',
+        'vendredi 13 novembre entre 8 h et 9 h 30',
+      ]);
 
-    const r = await banc.outil('reserver_creneau', appel, {
-      jeton_creneau: creneaux[0]?.jeton,
-      client: { nom: 'M. Dupont' },
-    });
-    expect(r.etat).toBe('confirme');
-    expect(r.message_agent).toContain('jeudi 12 novembre entre 10 h et 11 h 30');
-    expect(r.donnees['sms_envoye']).toBe(true);
+      banc.deps.sms.enPanne = panne;
+      const r = await banc
+        .outil('reserver_creneau', appel, {
+          jeton_creneau: creneaux[0]?.jeton,
+          client: { nom: 'M. Dupont' },
+        })
+        .finally(() => {
+          banc.deps.sms.enPanne = false;
+        });
+      const smsEnvoye = statutSms === 'envoyee';
+      expect(r.etat).toBe('confirme');
+      expect(r.message_agent).toContain('jeudi 12 novembre entre 10 h et 11 h 30');
+      expect(r.donnees['sms_envoye']).toBe(smsEnvoye);
+      expect(r.message_agent.includes('SMS')).toBe(smsEnvoye);
 
-    const rdv = await banc.bdd.rendezVous.findFirstOrThrow({
-      where: { entreprise_id: e.entreprise_id },
-      include: { client: true, demande: true },
-    });
-    expect(rdv.statut).toBe('confirme');
-    expect(rdv.artisan_id).toBe(e.artisan_id);
-    expect(rdv.debut.toISOString()).toBe('2026-11-12T09:00:00.000Z');
-    expect(rdv.client).toMatchObject({ nom: 'M. Dupont', telephone: client, code_insee: '73065' });
-    expect(rdv.demande?.statut).toBe('rdv_pris');
-    expect(rdv.google_event_id).not.toBeNull();
-    const evenements = await banc.bdd.evenementAgendaLocal.findMany({
-      where: { artisan_id: e.artisan_id },
-    });
-    expect(evenements).toHaveLength(1);
-    expect(evenements[0]?.titre).toContain('M. Dupont');
+      const rdv = await banc.bdd.rendezVous.findFirstOrThrow({
+        where: { entreprise_id: e.entreprise_id },
+        include: { client: true, demande: true },
+      });
+      expect(rdv.statut).toBe('confirme');
+      expect(rdv.artisan_id).toBe(e.artisan_id);
+      expect(rdv.debut.toISOString()).toBe('2026-11-12T09:00:00.000Z');
+      expect(rdv.client).toMatchObject({
+        nom: 'M. Dupont',
+        telephone: client,
+        code_insee: '73065',
+      });
+      expect(rdv.demande?.statut).toBe('rdv_pris');
+      expect(rdv.google_event_id).not.toBeNull();
+      const evenements = await banc.bdd.evenementAgendaLocal.findMany({
+        where: { artisan_id: e.artisan_id },
+      });
+      expect(evenements).toHaveLength(1);
+      expect(evenements[0]?.titre).toContain('M. Dupont');
 
-    expect(smsVers(client)).toHaveLength(1);
-    expect(smsVers(client)[0]).toContain('rendez-vous est confirmé');
+      const notifications = await banc.bdd.notification.findMany({
+        where: { rendez_vous_id: rdv.id, modele: 'confirmation_rdv' },
+      });
+      expect(notifications.map((n) => n.statut)).toEqual(statutSms === null ? [] : [statutSms]);
+      if (smsEnvoye) expect(smsVers(client)[0]).toContain('rendez-vous est confirmé');
 
-    const fin = await banc.finAppel({ call_id: appel.call_id, transcription: 'client : fuite…' });
-    expect(fin.corps).toMatchObject({ issue: 'rdv' });
-    expect(smsVers(e.mobile)[0]).toContain('RDV pris');
+      const fin = await banc.finAppel({ call_id: appel.call_id, transcription: 'client : fuite…' });
+      expect(fin.corps).toMatchObject({ issue: 'rdv' });
+      expect(smsVers(e.mobile)[0]).toContain('RDV pris');
+      expect(smsVers(client)).toHaveLength(smsEnvoye ? 1 : 0);
 
-    // Le créneau réservé (et son tampon de 30 min) n'est plus proposé au client suivant.
-    const suivant = await jusquAuxCreneaux(e, '+33639100002');
-    expect(suivant.creneaux[0]?.libelle_oral).toBe('jeudi 12 novembre entre 13 h 30 et 15 h');
-  });
+      // Le créneau réservé (et son tampon de 30 min) n'est plus proposé au client suivant.
+      const suivant = await jusquAuxCreneaux(e, '+33639100002');
+      expect(suivant.creneaux[0]?.libelle_oral).toBe('jeudi 12 novembre entre 13 h 30 et 15 h');
+    },
+  );
 
   it('scénario N4 : le client choisit le 2ᵉ créneau → c’est bien celui-là qui est réservé', async () => {
     const e = await banc.entreprise();

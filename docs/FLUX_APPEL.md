@@ -87,8 +87,8 @@ Les formulations sont des **exemples** : l'agent reste naturel, avec des phrases
 
 ### 3.5 Réservation et confirmation
 - Outil `reserver_creneau(jeton)`.
-- Uniquement si `status = "confirme"` : « C'est noté : {prenom_artisan} passera **mardi 12 novembre entre 14 h et 16 h** au {adresse}. Vous allez recevoir un SMS de confirmation. »
-- Si `status = "indisponible"` : « Ce créneau vient d'être pris, je regarde les autres disponibilités. » → retour à 3.4.
+- Avec `etat = "confirme"`, reprends le `message_agent` avec la date complète et l’adresse. Annonce le SMS de confirmation uniquement si `donnees.sms_envoye = true`. En cas de panne SMS, le rendez-vous confirmé reste réservé.
+- Si `etat = "indisponible"` : « Ce créneau vient d'être pris, je regarde les autres disponibilités. » → retour à 3.4.
 
 ### 3.6 Clôture
 > « Y a-t-il autre chose ? … Merci, bonne journée. »

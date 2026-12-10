@@ -135,3 +135,5 @@ Annulation à moins de deux heures : le test a reproduit la réponse trop tard s
 Deux notifications de fin simultanées pouvaient déclencher une erreur serveur si l’appel n’existait pas encore. En cas de conflit, la fin d’appel reprend maintenant la ligne créée par l’autre requête. Vérification groupée : appel silencieux, raccroché et numéro inconnu.
 
 Panne SMS sur le rappel de la veille : deux relances concurrentes pouvaient envoyer le même SMS. Une seule relance peut désormais reprendre la ligne en échec. Tant que l’envoi est en cours ou en échec, le rendez-vous reste éligible au rappel. La reprise automatique testée est celle du rappel planifié.
+
+La réservation directe a été vérifiée avec un SMS normal, un fournisseur en panne au moment de confirmer et un numéro fixe. La consigne vocale et le flux d’appel utilisent explicitement sms_envoye pour annoncer le SMS. Le prompt n’a pas été publié.
