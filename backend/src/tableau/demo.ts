@@ -41,7 +41,12 @@ function respondToDemoMission(mission, decision) {
     artisan:{prenom:'Morgan'}, client:{nom:'Maël Démo', telephone:'+33639980043'}, mission:{id:mission.id}
   };
   visits.push(booking);
-  Object.assign(mission, {reponse:'acceptee', rendez_vous_id:booking.id, client:booking.client, adresse:booking.adresse});
+  Object.assign(mission, {
+    reponse:'acceptee', rendez_vous_id:booking.id, client:booking.client, adresse:booking.adresse,
+    sms_client: {
+      apporteur:mission.apporteur, partenaire:company.raison_sociale, debut:booking.debut, destinataire:booking.client
+    }
+  });
   return null;
 }
 const company = {raison_sociale:'Atelier Démo Alpes', numeros:[], accueil_effectif:'Bonjour, je suis votre assistant virtuel.', assistant:{}};

@@ -178,6 +178,7 @@ async function ouvrirPropositionDemo() {
   const retour = el('button', {classe:'action secondaire', onclick:()=>ouvrir('Missions')}, 'Retour aux missions');
   if (!resultat.ok) return afficher(el('h1', {}, 'Proposition introuvable'), retour);
   const m = resultat.donnees;
+  const sms = m.sms_client;
   const repondre = decision => agir('POST', chemin, {decision}, ouvrirPropositionDemo);
   afficher(el('h1', {}, 'Proposition partenaire · Démo'),
     carte(el('h2', {}, m.categorie, ' · ', m.commune),
@@ -189,6 +190,11 @@ async function ouvrirPropositionDemo() {
         el('button', {classe:'action', onclick:()=>repondre('accepter')}, 'Accepter la proposition'),
         el('button', {classe:'action secondaire', onclick:()=>repondre('refuser')}, 'Refuser la proposition')
       ] : null),
+    sms ? carte(
+      el('h2', {}, 'SMS de confirmation · aperçu client'),
+      el('p', {classe:'gris'}, 'Message simulé, aucun envoi. Destinataire : ', sms.destinataire.nom, ' · ', tel(sms.destinataire.telephone)),
+      el('p', {}, sms.apporteur, ' : votre demande est prise en charge par ', sms.partenaire,
+        ', artisan partenaire. Rendez-vous confirmé le ', quand(sms.debut), '.')) : [],
     retour);
 }
 

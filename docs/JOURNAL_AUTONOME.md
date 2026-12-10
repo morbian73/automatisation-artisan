@@ -122,3 +122,5 @@ L’aperçu administrateur de la démo est en lecture seule. Les exemples repren
 Les missions reçues de la démo montrent trois états en lecture seule. La visite confirmée existante sert d’exemple pour la mission acceptée. Les deux autres exemples ne contiennent pas de coordonnées.
 
 La démo permet de répondre à une proposition via un lien local. Le créneau est vérifié dans la liste fictive avant toute confirmation simulée. La proposition expirée est consultable sans action. Aucun SMS n’est envoyé.
+
+L’aperçu du SMS client est créé au moment de la confirmation fictive, avec le nom du partenaire et l’heure du rendez-vous. Refus et expiration ne produisent aucun SMS de confirmation.

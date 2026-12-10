@@ -37,3 +37,5 @@ Dans « Premier démarrage », modifier le nom, le métier, la zone, les jours, 
 Dans « Administration », consulter deux entreprises fictives, leur activité sur 30 jours et un appel en erreur. Cet aperçu permet de vérifier les informations à afficher. Les coûts sont simulés.
 
 Dans « Missions », ouvrir la proposition « Fuite » pour l’accepter ou la refuser. L’acceptation vérifie le créneau dans l’agenda fictif de l’onglet et ajoute la visite dans « Rendez-vous ». Pour essayer le refus après avoir accepté, cliquer sur « Recommencer la démo ». La proposition « Canalisation bouchée » est déjà expirée.
+
+Après l’acceptation de « Fuite », la fiche affiche un aperçu du SMS côté client, avec l’artisan et le créneau confirmés. Aucun message ne quitte l’onglet.

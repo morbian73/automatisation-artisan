@@ -51,25 +51,34 @@ it('isole la démo des comptes réels et réinitialise les rappels à chaque vis
     expect(runInNewContext(script + ';' + count)).toBe(2);
     const missionResponse = (decision: string) => `
       const path = '/propositions-demo/mission-attente';
-      const before = demoRequest('GET', path).donnees.client;
+      const before = demoRequest('GET', path).donnees;
+      const smsBefore = before.sms_client;
+      const clientBefore = before.client;
       const response = demoRequest('POST', path, {decision:${JSON.stringify(decision)}});
       const repeat = demoRequest('POST', path, {decision:'accepter'});
       const expired = demoRequest('POST', '/propositions-demo/mission-expiree', {decision:'accepter'});
-      [before, response.donnees.reponse, repeat.ok, expired.ok,
+      [clientBefore, smsBefore, response.donnees.reponse, response.donnees.sms_client?.destinataire.nom,
+        repeat.ok, expired.ok, demoRequest('GET', '/propositions-demo/mission-expiree').donnees.sms_client,
         demoRequest('GET','/rendez-vous').donnees.some(v => v.id === 'mission-attente')];
     `;
     expect(runInNewContext(script + missionResponse('accepter'))).toEqual([
       null,
+      undefined,
       'acceptee',
+      'Maël Démo',
       false,
       false,
+      undefined,
       true,
     ]);
     expect(runInNewContext(script + missionResponse('refuser'))).toEqual([
       null,
+      undefined,
       'refusee',
+      undefined,
       false,
       false,
+      undefined,
       false,
     ]);
   } finally {
