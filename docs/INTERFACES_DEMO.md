@@ -39,3 +39,5 @@ Dans « Administration », consulter deux entreprises fictives, leur activité s
 Dans « Missions », ouvrir la proposition « Fuite » pour l’accepter ou la refuser. L’acceptation vérifie le créneau dans l’agenda fictif de l’onglet et ajoute la visite dans « Rendez-vous ». Pour essayer le refus après avoir accepté, cliquer sur « Recommencer la démo ». La proposition « Canalisation bouchée » est déjà expirée.
 
 Après l’acceptation de « Fuite », la fiche affiche un aperçu du SMS côté client, avec l’artisan et le créneau confirmés. Aucun message ne quitte l’onglet.
+
+À 375 px, le menu « Aller à » remplace les onglets. Les parcours rappels, vue semaine, déclaration, mission avec SMS, configuration, détail d’appel, invitation, commission, paramètres et administration ont été essayés dans le navigateur sans débordement horizontal.

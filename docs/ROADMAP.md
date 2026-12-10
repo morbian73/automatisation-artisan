@@ -72,7 +72,7 @@
 | 4.07 ✅ (API + page provisoire) | Commissions : totaux du mois, passage à « payée ». | — |
 | 4.08 ✅ (API + page provisoire) | Paramètres de l'assistant (accueil, transfert, options). | Une modification est prise en compte au prochain appel. |
 | 4.09 ◐ (API protégée et aperçu fictif ; écran connecté restant) | Admin : appels en erreur, coûts, entreprises. | — |
-| 4.10 ◐ (page provisoire prévue pour les petits écrans ; pas encore essayée sur un téléphone) | Responsive mobile (artisan sur chantier). | Parcours principaux utilisables sur un écran de 375 px. |
+| 4.10 ◐ (démo provisoire vérifiée à 375 px dans le navigateur ; essai sur téléphone avec un artisan restant) | Responsive mobile (artisan sur chantier). | Parcours principaux utilisables sur un écran de 375 px. |
 
 ## Phase 5 — Juridique, mise en production et pilote (cahier : phase 6)
 

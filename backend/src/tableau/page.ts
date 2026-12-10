@@ -42,6 +42,21 @@ header button{background:#ffffff22;color:#fff;border:0;border-radius:.5rem;paddi
 label{display:block;margin:.6rem 0 .2rem;font-size:.9rem} input,select,textarea{width:100%;padding:.55rem;border:1px solid #c5cad3;border-radius:.5rem;font-size:1rem}
 input[type=checkbox]{width:auto;margin-right:.4rem} pre{white-space:pre-wrap;font-family:inherit;background:#f4f5f7;padding:.6rem;border-radius:.5rem}
 .message{background:#fff7e6;border:1px solid #f0c36d;border-radius:.6rem;padding:.7rem;margin:.6rem 0}
+.navigation-mobile{display:none}
+@media (max-width: 480px){
+  nav{padding:.35rem 1rem .5rem;overflow:visible}
+  nav button{display:none}
+  .navigation-mobile{display:block;width:100%;margin:0}
+  .navigation-mobile select{display:block;margin-top:.2rem}
+  button,input,select,textarea,main a{min-height:44px}
+  input[type=checkbox]{min-height:0}
+  label:has(input[type=checkbox]){display:flex;align-items:center;gap:.45rem;min-height:44px;margin:0}
+  main a{display:inline-flex;align-items:center}
+  main,header{overflow-wrap:anywhere}
+  fieldset{min-inline-size:0}
+  button.action,input[type=submit]{margin-right:0}
+  .chiffres{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 `;
 
 // Script du tableau de bord (JavaScript simple, exécuté par le navigateur).
@@ -175,6 +190,7 @@ async function ouvrirPropositionDemo() {
   const id = location.hash.slice(LIEN_PROPOSITION.length);
   const chemin = '/propositions-demo/' + id;
   const resultat = await api('GET', chemin);
+  document.getElementById('ecran-mobile').value = 'Missions';
   const retour = el('button', {classe:'action secondaire', onclick:()=>ouvrir('Missions')}, 'Retour aux missions');
   if (!resultat.ok) return afficher(el('h1', {}, 'Proposition introuvable'), retour);
   const m = resultat.donnees;
@@ -363,6 +379,7 @@ async function ouvrir(nom) {
     history.replaceState(null, '', location.pathname + location.search);
   }
   for (const b of onglets.children) b.classList.toggle('actif', b.textContent === nom);
+  document.getElementById('ecran-mobile').value = nom;
   afficher(el('p', { classe: 'gris' }, 'Chargement…'));
   try { await PAGES[nom](); } catch (e) { afficher(el('div', { classe: 'message' }, 'Impossible de charger cette page.')); }
 }
@@ -385,7 +402,11 @@ async function demarrer() {
   bouton.hidden = false;
   if (typeof demoRequest === 'function') { bouton.textContent = 'Recommencer la démo'; bouton.onclick = () => location.reload(); }
   else bouton.onclick = async () => { await api('POST', '/auth/deconnexion', {}); ecranConnexion('Vous êtes déconnecté.'); };
-  onglets.replaceChildren(...Object.keys(PAGES).map((nom) => el('button', { onclick: () => ouvrir(nom) }, nom)));
+  const pages = Object.keys(PAGES);
+  const menuMobile = el('select', {id:'ecran-mobile', onchange:event=>ouvrir(event.target.value)},
+    pages.map(nom=>el('option', {value:nom}, nom)));
+  onglets.replaceChildren(el('label', {classe:'navigation-mobile'}, 'Aller à', menuMobile),
+    ...pages.map((nom) => el('button', { onclick: () => ouvrir(nom) }, nom)));
   onglets.hidden = false;
   if (typeof demoRequest === 'function') {
     window.addEventListener('hashchange', () => location.hash.startsWith(LIEN_PROPOSITION)

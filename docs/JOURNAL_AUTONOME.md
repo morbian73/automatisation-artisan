@@ -124,3 +124,6 @@ Les missions reçues de la démo montrent trois états en lecture seule. La visi
 La démo permet de répondre à une proposition via un lien local. Le créneau est vérifié dans la liste fictive avant toute confirmation simulée. La proposition expirée est consultable sans action. Aucun SMS n’est envoyé.
 
 L’aperçu du SMS client est créé au moment de la confirmation fictive, avec le nom du partenaire et l’heure du rendez-vous. Refus et expiration ne produisent aucun SMS de confirmation.
+
+À 375 px, le menu natif réduit la navigation de 164 à 82 px au-dessus du contenu dans le navigateur de test. Les principaux boutons font au moins 44 px de haut et les libellés de cases à cocher offrent une zone tactile agrandie. Essai sur téléphone physique restant.
+Premier passage de pnpm verifier : collision de numéro fictif dans le test de reconnaissance client. Relance complète : 210 tests réussis.
