@@ -134,19 +134,43 @@ describe('webhook de fin d’appel (tâches 1.08 et 1.09)', () => {
     );
   });
 
-  it('scénario P5 : silence total → faux appel, aucun SMS', async () => {
+  it.each([
+    { raison: 'silence', transcription: '', issue: 'faux_appel', notifications: [] },
+    {
+      raison: 'raccroche_client',
+      transcription: 'client : j’ai une fuite sous l’évier…',
+      issue: 'abandon',
+      notifications: ['email:envoyee', 'sms:envoyee'],
+    },
+  ])('crée un seul appel après deux fins simultanées : $raison', async (cas) => {
     const e = await banc.entreprise();
-    const fin = await banc.finAppel({
-      call_id: idAppel(),
+    const charge = {
+      call_id: idAppel('fin-concurrente'),
       numero_appele: e.numero,
-      raison_fin: 'silence',
+      numero_appelant: '+33639000777',
+      raison_fin: cas.raison,
+      transcription: cas.transcription,
       duree_s: 22,
-    });
-    expect(fin.corps).toMatchObject({ etat: 'traite', issue: 'faux_appel' });
-    expect(banc.deps.sms.envoyes.filter((s) => s.destinataire === e.mobile)).toHaveLength(0);
-    expect(await banc.bdd.notification.count({ where: { entreprise_id: e.entreprise_id } })).toBe(
+    };
+    const fins = await Promise.all([banc.finAppel(charge), banc.finAppel(charge)]);
+    const appels = await banc.bdd.appel.findMany({ where: { entreprise_id: e.entreprise_id } });
+    expect(appels).toHaveLength(1);
+    for (const fin of fins) {
+      expect(fin.statusCode).toBe(200);
+      expect(fin.corps).toMatchObject({ appel_id: appels[0]?.id, issue: cas.issue });
+    }
+    expect(await banc.bdd.rendezVous.count({ where: { entreprise_id: e.entreprise_id } })).toBe(0);
+    expect(await banc.bdd.evenementAgendaLocal.count({ where: { artisan_id: e.artisan_id } })).toBe(
       0,
     );
+    const notifications = await banc.bdd.notification.findMany({
+      where: { entreprise_id: e.entreprise_id },
+    });
+    expect(notifications.map((n) => `${n.canal}:${n.statut}`).sort()).toEqual(cas.notifications);
+    const messages = banc.deps.sms.envoyes.filter(
+      (s) => s.destinataire === e.mobile || s.destinataire === charge.numero_appelant,
+    );
+    expect(messages.map((s) => s.destinataire)).toEqual(cas.notifications.length ? [e.mobile] : []);
   });
 
   it('scénario P6 : démarchage → noté, e-mail seulement, pas de SMS', async () => {
@@ -184,7 +208,12 @@ describe('webhook de fin d’appel (tâches 1.08 et 1.09)', () => {
   });
 
   it('ignore un appel inconnu et refuse une charge invalide', async () => {
-    expect((await banc.finAppel({ call_id: idAppel() })).corps).toEqual({ etat: 'appel_inconnu' });
+    const charge = { call_id: idAppel() };
+    const fins = await Promise.all([banc.finAppel(charge), banc.finAppel(charge)]);
+    for (const fin of fins) {
+      expect(fin).toEqual({ statusCode: 200, corps: { etat: 'appel_inconnu' } });
+    }
+    expect(await banc.bdd.appel.count({ where: { fournisseur_call_id: charge.call_id } })).toBe(0);
     expect((await banc.finAppel({ call_id: '' })).statusCode).toBe(400);
   });
 });

@@ -44,6 +44,8 @@ Chaque appel d'outil est journalisé dans `appel_outils` (entrée, sortie, laten
 | `POST /webhooks/sms/entrant` | Fournisseur SMS | Réponses « STOP » et réponses libres des clients. |
 | `POST /webhooks/google/calendar` | Google (push notifications, optionnel) | Invalidation du cache de disponibilités. |
 
+Deux notifications de fin signées et identiques reçues en même temps se rattachent au même appel, même si aucun outil ne l’a ouvert. Les notifications à l’artisan sont dédupliquées par canal et destinataire.
+
 ## 3. API du dashboard (REST, JSON)
 
 Authentification par session (cookie `httpOnly`). Tout est filtré par l'`entreprise_id` de l'utilisateur.

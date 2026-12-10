@@ -97,7 +97,8 @@ export async function terminerAppel(deps: Dependances, p: FinAppel): Promise<Res
         ? null
         : await bdd.numeroTelephone.findUnique({ where: { numero: numeroAppele } });
     if (numero === null || numeroAppele === null) return { etat: 'appel_inconnu' };
-    appel = await bdd.appel.create({
+    // Deux notifications peuvent arriver avant que l'une d'elles ait créé l'appel.
+    const [cree] = await bdd.appel.createManyAndReturn({
       data: {
         entreprise_id: numero.entreprise_id,
         fournisseur_call_id: p.call_id,
@@ -105,7 +106,10 @@ export async function terminerAppel(deps: Dependances, p: FinAppel): Promise<Res
         numero_appelant: normaliserTelephone(p.numero_appelant),
         debut: maintenant.minus({ seconds: p.duree_s ?? 0 }).toJSDate(),
       },
+      skipDuplicates: true,
     });
+    appel =
+      cree ?? (await bdd.appel.findUniqueOrThrow({ where: { fournisseur_call_id: p.call_id } }));
   }
   if (appel.fin !== null && appel.issue !== null) {
     return { etat: 'deja_traite', appel_id: appel.id, issue: appel.issue };
