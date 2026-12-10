@@ -51,7 +51,7 @@ export async function envoyerRappelsVeille(deps: Dependances): Promise<number> {
         rendez_vous_id: rdv.id,
         maintenant,
       });
-      if (resultat === 'echec') continue; // on réessaiera au prochain passage
+      if (resultat === 'echec' || resultat === 'en_cours') continue; // on réessaiera au prochain passage
       if (resultat === 'envoyee') envoyes += 1;
     }
     await deps.bdd.rendezVous.update({

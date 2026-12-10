@@ -468,6 +468,56 @@ describe('consultation, annulation et déplacement (tâche 2.09, scénario N5)',
 });
 
 describe('rappel SMS la veille (tâche 2.10)', () => {
+  it('reprend le rappel après une panne SMS, une seule fois même avec deux relances', async () => {
+    const e = await banc.entreprise();
+    const client = '+33639100032';
+    const { appel, creneaux } = await jusquAuxCreneaux(e, client);
+    const reservation = await banc.outil('reserver_creneau', appel, {
+      jeton_creneau: creneaux[2]?.jeton,
+      client: { nom: 'M. Reprise' },
+    });
+    expect(reservation.etat).toBe('confirme');
+    const rdv = await banc.bdd.rendezVous.findFirstOrThrow({
+      where: { entreprise_id: e.entreprise_id },
+    });
+    const where = { cle_idempotence: `rappel-veille:${rdv.id}` };
+    const notification = () => banc.bdd.notification.findUniqueOrThrow({ where });
+    const lireRendezVous = () => banc.bdd.rendezVous.findUniqueOrThrow({ where: { id: rdv.id } });
+    const rappels = () => smsVers(client).filter((texte) => texte.startsWith('Rappel'));
+    const relancer = () => envoyerRappelsVeille(banc.deps);
+    try {
+      banc.temps.regler('2026-11-12T18:00');
+      banc.deps.sms.enPanne = true;
+      await relancer();
+      const echec = await notification();
+      expect(echec.statut).toBe('echec');
+      expect(echec.erreur).toContain('en panne');
+      expect(rappels()).toHaveLength(0);
+
+      banc.temps.avancer({ minutes: 1 });
+      await Promise.all([relancer(), relancer()]);
+      expect((await notification()).statut).toBe('echec');
+      expect((await lireRendezVous()).rappel_envoye_le).toBeNull();
+      expect(rappels()).toHaveLength(0);
+
+      banc.temps.avancer({ minutes: 1 });
+      banc.deps.sms.enPanne = false;
+      await Promise.all([relancer(), relancer()]);
+      const envoye = await notification();
+      expect(envoye).toMatchObject({ id: echec.id, statut: 'envoyee', erreur: null });
+      expect(envoye.fournisseur_id).not.toBeNull();
+      expect((await lireRendezVous()).rappel_envoye_le).toEqual(envoye.envoyee_le);
+      expect(rappels()).toHaveLength(1);
+      expect(rappels()[0]).toContain('passe demain, entre 8 h et 9 h 30');
+
+      await relancer();
+      expect(rappels()).toHaveLength(1);
+    } finally {
+      banc.deps.sms.enPanne = false;
+      banc.temps.regler('2026-11-12T09:00');
+    }
+  });
+
   it('envoie le rappel à 18 h la veille, une seule fois', async () => {
     const e = await banc.entreprise();
     const client = '+33639100031';

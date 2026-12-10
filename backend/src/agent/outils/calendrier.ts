@@ -585,7 +585,7 @@ export const reserver = definirOutil({
         rendez_vous_id: rdv.id,
         maintenant: ctx.maintenant,
       });
-      smsEnvoye = envoi !== 'echec';
+      smsEnvoye = envoi === 'envoyee' || envoi === 'deja_envoyee';
     }
 
     return {
