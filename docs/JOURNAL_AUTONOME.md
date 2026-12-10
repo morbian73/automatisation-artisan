@@ -129,3 +129,5 @@ L’aperçu du SMS client est créé au moment de la confirmation fictive, avec 
 Premier passage de pnpm verifier : collision de numéro fictif dans le test de reconnaissance client. Relance complète : 210 tests réussis.
 
 Les numéros générés pour les tests utilisent des blocs distincts par processus Vitest et une attribution séquentielle. Le banc d’appels hors Vitest dispose de son propre bloc. Un test vérifie l’attribution des numéros fixes et mobiles.
+
+Annulation à moins de deux heures : le test a reproduit la réponse trop tard sans demande enregistrée. Le backend crée désormais le rappel et le résumé de fin d’appel transmet le motif à l’artisan. Le rendez-vous et son événement sont maintenus.

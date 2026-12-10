@@ -61,7 +61,7 @@ export function determinerIssue(f: FaitsAppel): Issue {
 
   if (a('reserver_creneau', 'confirme')) return 'rdv';
   if (a('chercher_partenaire', 'recherche_lancee')) return 'mission';
-  if (a('prendre_message', 'ok')) return 'message';
+  if (a('prendre_message', 'ok') || a('annuler_rdv', 'trop_tard')) return 'message';
   if (a('qualifier_demande', 'danger_gaz')) return 'message';
   if (a('transferer_artisan', 'ok')) return 'transfert';
   // Dernière adresse vérifiée hors zone, et rien d'autre n'a abouti : fin polie, rien à rappeler.

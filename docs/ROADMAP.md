@@ -41,7 +41,7 @@
 | 2.06 ✅ (événement créé dans le faux agenda) | Outil `reserver_creneau` : verrou + revérification + contrainte EXCLUDE + création de l'événement Google. | Test de concurrence (1 succès, 1 échec) ; l'événement apparaît dans Google. |
 | 2.07 ✅ (faux géocodeur par défaut ; Géoplateforme disponible) | Outil `verifier_zone` (API Adresse / BAN + communes du pilote). | Scénario P2 (Lyon) refusé ; Chambéry accepté. |
 | 2.08 ✅ (faux SMS) | SMS de confirmation au client après `confirme` uniquement. | Scénarios N1, N4 ; aucun SMS si la réservation échoue. |
-| 2.09 ✅ | `chercher_rdv_client` + `annuler_rdv` + déplacement. | Scénario N5. |
+| 2.09 ✅ | `chercher_rdv_client` + `annuler_rdv` + déplacement. | Scénario N5 et annulation tardive : créneau maintenu et message transmis à l’artisan. |
 | 2.10 ✅ (logique testée avec horloge simulée) | Rappel SMS la veille (pg-boss). | Rappel reçu à 18 h la veille (test avec horloge simulée). **🎯 Démo 2 : réservation réelle.** |
 
 ## Phase 3 — Réseau de partenaires (cahier : phase 4)

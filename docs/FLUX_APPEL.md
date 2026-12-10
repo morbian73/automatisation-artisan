@@ -133,7 +133,7 @@ Le backend reçoit le webhook de fin d'appel, puis génère le résumé et les n
 | **Démarchage commercial** | « Je note votre message. » Prise de message minimale, marquée `demarchage`, sans notification urgente. |
 | **Faux appel / canular / silence** | Silence de 10 s → « Je ne vous entends pas. » Encore 10 s → clôture. Canular manifeste : clôture polie. `issue = faux_appel`. Pas de SMS. |
 | Client qui demande **un prix** | « Je ne peux pas vous donner de tarif, {prenom_artisan} vous le précisera lors de son passage ou par devis. » |
-| Client qui veut **annuler / déplacer** un RDV | Outil `chercher_rdv_client` (via le numéro appelant), puis `annuler_rdv` ou nouvelle réservation. MVP : prise de message si c'est ambigu. |
+| Client qui veut **annuler / déplacer** un RDV | Outil `chercher_rdv_client` (via le numéro appelant), puis `annuler_rdv` ou nouvelle réservation. Sur `trop_tard`, le rendez-vous reste prévu et le backend enregistre la demande d’annulation dans les rappels. L’artisan reçoit le message à la fin de l’appel. Si la demande est ambiguë, prendre un message. |
 | Client déjà connu | `debut_appel` renvoie le prénom et le dernier RDV ; l'agent peut dire « Bonjour Madame Durand ». |
 | Client qui refuse l'IA | Transfert si possible, sinon prise de message. Jamais d'insistance. |
 | Client ne parlant pas français | Une tentative courte en anglais si le fournisseur le permet, sinon prise de message (numéro uniquement). Hors périmètre MVP. |

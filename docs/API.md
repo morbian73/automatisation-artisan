@@ -31,7 +31,7 @@ Délai de réponse cible : **< 1,5 s** (p95). Au-delà de 5 s, l'agent bascule e
 | `transferer_artisan` | `motif` (`urgence/demande_client/autre`) | `numero_transfert`, `message_chuchote?` | `ok`, `hors_horaires_transfert`, `transfert_desactive` |
 | `prendre_message` | `client` {nom?, telephone}, `commune?`, `categorie_code?`, `urgence`, `message`, `rappel_souhaite?` | `demande_id`, `delai_rappel_oral` | `ok` |
 | `chercher_rdv_client` | (utilise le `numero_appelant`) | `rendez_vous[]` à venir (libellé oral, id) | `ok`, `aucun` |
-| `annuler_rdv` | `rendez_vous_id`, `motif?` | — | `annule`, `introuvable`, `trop_tard` (< 2 h → prise de message) |
+| `annuler_rdv` | `rendez_vous_id`, `motif?` | — | `annule`, `introuvable`, `trop_tard` (< 2 h, rendez-vous maintenu et demande enregistrée pour notification à l’artisan en fin d’appel) |
 
 Chaque appel d'outil est journalisé dans `appel_outils` (entrée, sortie, latence). Un `tool_call_id` rejoué renvoie la réponse déjà enregistrée (idempotence).
 

@@ -28,6 +28,7 @@ import { envoyerNotification } from '../../notifications/service.ts';
 import { signerJeton, verifierJeton } from '../../securite/jetons.ts';
 import { demandeDeLAppel, enregistrerClient, prevenirArtisans } from '../contexte.ts';
 import { definirOutil, messageRepli, type ContexteOutil, type ReponseOutil } from '../types.ts';
+import { prendreMessage } from './appel.ts';
 
 const paris = (d: Date): DateTime => DateTime.fromJSDate(d, { zone: FUSEAU_HORAIRE });
 const intervalle = (r: { debut: Date; fin: Date }): Intervalle => ({
@@ -666,11 +667,14 @@ export const annulerRdv = definirOutil({
     }
     const libelle = libelleOral(intervalle(rdv));
     if (paris(rdv.debut).diff(ctx.maintenant, 'hours').hours < DELAI_MIN_ANNULATION_H) {
+      const motif = args.motif ? ` Motif : ${args.motif}.` : '';
+      const message = await prendreMessage.executer(ctx, {
+        message: `Demande d’annulation tardive : rendez-vous ${libelle} maintenu.${motif}`,
+      });
+      if (message.etat !== 'ok') return message;
       return {
         etat: 'trop_tard',
-        message_agent:
-          `Ce rendez-vous est trop proche pour être annulé ici. Je préviens ${ctx.prenomArtisan} ` +
-          'tout de suite par message.',
+        message_agent: `Le rendez-vous reste prévu. J’ai enregistré votre demande d’annulation pour ${ctx.prenomArtisan}.`,
         donnees: { libelle_oral: libelle },
       };
     }

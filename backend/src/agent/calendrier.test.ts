@@ -400,19 +400,42 @@ describe('consultation, annulation et déplacement (tâche 2.09, scénario N5)',
     expect(smsVers(e.mobile).at(-1)).toContain('RDV annulé par le client');
   });
 
-  it('refuse d’annuler à moins de 2 h du rendez-vous', async () => {
+  it('garde le créneau et transmet le message à l’artisan à moins de 2 h du rendez-vous', async () => {
     const { e, client, rdvId } = await avecRdv();
+    const appel = { call_id: idAppel(), numero: e.numero, appelant: client };
+    const smsClientAvant = smsVers(client).length;
     banc.temps.regler('2026-11-13T06:30');
-    const r = await banc.outil(
-      'annuler_rdv',
-      { call_id: idAppel(), numero: e.numero, appelant: client },
-      { rendez_vous_id: rdvId },
-    );
-    banc.temps.regler('2026-11-12T09:00');
-    expect(r.etat).toBe('trop_tard');
-    expect((await banc.bdd.rendezVous.findUniqueOrThrow({ where: { id: rdvId } })).statut).toBe(
-      'confirme',
-    );
+    try {
+      await banc.outil('debut_appel', appel);
+      const charge = { rendez_vous_id: rdvId, motif: 'Client indisponible' };
+      const r = await banc.outil('annuler_rdv', appel, charge, 'annulation-tardive');
+      expect(r.etat).toBe('trop_tard');
+      await banc.outil('annuler_rdv', appel, charge, 'annulation-tardive');
+      const rdv = await banc.bdd.rendezVous.findUniqueOrThrow({ where: { id: rdvId } });
+      expect(rdv.statut).toBe('confirme');
+      expect(
+        await banc.bdd.evenementAgendaLocal.findFirst({
+          where: { id: rdv.google_event_id ?? '', artisan_id: e.artisan_id },
+        }),
+      ).toMatchObject({ debut: rdv.debut, fin: rdv.fin });
+
+      const fin = await banc.finAppel({
+        call_id: appel.call_id,
+        transcription: 'client : je ne peux pas être présent au rendez-vous.',
+      });
+      expect(fin.corps).toMatchObject({ issue: 'message' });
+      const demande = await banc.bdd.demande.findFirstOrThrow({
+        where: { appel: { fournisseur_call_id: appel.call_id } },
+      });
+      expect(demande.statut).toBe('a_rappeler');
+      expect(demande.description).toContain('Client indisponible');
+      const messages = smsVers(e.mobile).filter((texte) => texte.includes('Client indisponible'));
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toContain('vendredi 13 novembre entre 8 h et 9 h 30');
+      expect(smsVers(client)).toHaveLength(smsClientAvant);
+    } finally {
+      banc.temps.regler('2026-11-12T09:00');
+    }
   });
 
   it('déplace : nouveau RDV confirmé, ancien annulé seulement après', async () => {
