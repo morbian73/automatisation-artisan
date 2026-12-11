@@ -1,6 +1,6 @@
 // Construction du serveur HTTP (Fastify). Aucune écoute réseau ici : `index.ts` s'en charge,
 // ce qui permet de tester les routes sans ouvrir de port (`app.inject`).
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { LogController, type FastifyInstance } from 'fastify';
 
 import { enregistrerRoutesAgent } from './agent/routes.ts';
 import { enregistrerRoutesAppels } from './appels/routes.ts';
@@ -22,15 +22,32 @@ declare module 'fastify' {
 
 export type { Dependances } from './dependances.ts';
 
-export function creerApp(deps: Dependances): FastifyInstance {
+export function creerApp(
+  deps: Dependances,
+  logStream?: { write: (line: string) => void },
+): FastifyInstance {
   const app = Fastify({
     logger:
       deps.config.NODE_ENV === 'test'
         ? false
         : // Pas de données personnelles en clair dans les journaux (règle 3 de CLAUDE.md).
-          { level: deps.config.LOG_LEVEL, redact: [...CHEMINS_SENSIBLES] },
+          {
+            level: deps.config.LOG_LEVEL,
+            redact: [...CHEMINS_SENSIBLES],
+            ...(logStream ? { stream: logStream } : {}),
+          },
+    logController: new LogController({ disableRequestLogging: true }),
     bodyLimit: 1_048_576,
   });
+
+  // Les URL des liens magiques et de mission contiennent des jetons personnels.
+  app.addHook('onResponse', async (request, reply) => {
+    request.log.info(
+      { method: request.method, route: request.routeOptions.url, statusCode: reply.statusCode },
+      'requête terminée',
+    );
+  });
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ etat: 'introuvable' }));
 
   // On garde le texte brut du JSON reçu (signature des webhooks), puis on le décode.
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (requete, corps, fin) => {

@@ -479,6 +479,11 @@ describe('purges RGPD (tâche 5.05)', () => {
       return appel.id;
     };
     const ancien = await creer(91);
+    const sansTranscription = await creer(92);
+    await banc.bdd.appel.update({
+      where: { id: sansTranscription },
+      data: { transcription: null },
+    });
     const recent = await creer(89);
     banc.temps.regler('2026-11-12T09:00');
 
@@ -491,6 +496,18 @@ describe('purges RGPD (tâche 5.05)', () => {
     });
     expect(a.transcription).toBeNull();
     expect(a.demande?.description).toBeNull();
+    const autre = await banc.bdd.appel.findUniqueOrThrow({
+      where: { id: sansTranscription },
+      include: { demande: true, outils: true },
+    });
+    expect(autre.demande?.description).toBeNull();
+    expect(autre.outils.length).toBeGreaterThan(0);
+    expect(
+      autre.outils.every(
+        (o) => JSON.stringify(o.entree) === '{}' && JSON.stringify(o.sortie) === '{}',
+      ),
+    ).toBe(true);
+    expect(autre.resume).toMatchObject({ issue: 'message', description: null });
     expect(a.outils.every((o) => JSON.stringify(o.entree) === '{}')).toBe(true);
     expect(a.resume).toMatchObject({
       issue: 'message',

@@ -58,7 +58,15 @@ export async function purgerDonnees(
 
   // 3. Transcriptions, descriptions libres et arguments des outils de plus de 90 jours.
   const anciens = await bdd.appel.findMany({
-    where: { debut: { lt: limiteTextes }, transcription: { not: null } },
+    where: {
+      debut: { lt: limiteTextes },
+      OR: [
+        { transcription: { not: null } },
+        { demande: { description: { not: null } } },
+        { outils: { some: { OR: [{ entree: { not: {} } }, { sortie: { not: {} } }] } } },
+        { resume: { path: ['description'], string_starts_with: '' } },
+      ],
+    },
     select: { id: true, resume: true },
     take: 500,
   });
