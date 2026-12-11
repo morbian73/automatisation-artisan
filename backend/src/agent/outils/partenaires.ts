@@ -10,6 +10,7 @@ import { normaliserTelephone } from '../../commun/telephone.ts';
 import { lancerMission } from '../../dispatch/moteur.ts';
 import { demandeDeLAppel, enregistrerClient } from '../contexte.ts';
 import { definirOutil } from '../types.ts';
+import { verifierDisponibilite } from './calendrier.ts';
 
 export const chercherPartenaire = definirOutil({
   nom: 'chercher_partenaire',
@@ -86,6 +87,25 @@ export const chercherPartenaire = definirOutil({
       };
     }
 
+    const alreadyBooked = {
+      etat: 'deja_reserve',
+      message_agent: 'Un rendez-vous existe déjà pour cette demande. Souhaitez-vous le consulter ?',
+      donnees: {},
+    };
+    const existing = await bdd.mission.findUnique({ where: { demande_id: demande.id } });
+    if (existing) return etatMission.executer(ctx, { mission_id: existing.id });
+    const appointment = await bdd.rendezVous.findFirst({
+      where: { demande_id: demande.id, entreprise_id: ctx.entreprise.id, statut: 'confirme' },
+      select: { id: true },
+    });
+    if (appointment) return alreadyBooked;
+    // L'agenda peut avoir changé depuis la première proposition au client.
+    const availability = await verifierDisponibilite.executer(ctx, {
+      preferences: args.preferences,
+    });
+    if (availability.etat === 'ok') return { ...availability, etat: 'artisan_disponible' };
+    if (!['aucun_creneau', 'hors_zone'].includes(availability.etat)) return availability;
+
     const client = await enregistrerClient(bdd, ctx.entreprise.id, telephone, {
       nom: args.client.nom,
       adresse: demande.adresse ?? undefined,
@@ -120,6 +140,7 @@ export const chercherPartenaire = definirOutil({
       dateMin: jour(pref?.date_min)?.startOf('day'),
       dateMax: jour(pref?.date_max)?.endOf('day'),
     });
+    if (resultat.etat === 'deja_reserve') return alreadyBooked;
     if (resultat.etat === 'aucun_partenaire') return prendreUnMessage;
 
     return {

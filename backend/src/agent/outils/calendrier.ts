@@ -533,6 +533,13 @@ export const reserver = definirOutil({
       titre: `${categorie?.nom ?? 'Intervention'} — ${args.client.nom}`,
     });
     if (!resultat.ok) {
+      if (resultat.raison === 'mission_en_cours') {
+        return {
+          etat: 'mission_en_cours',
+          message_agent: 'Votre demande a déjà été transmise. Je vérifie son avancement.',
+          donnees: { confirmation_autorisee: false },
+        };
+      }
       if (resultat.raison === 'erreur_calendrier') {
         return { etat: 'erreur', message_agent: messageRepli(ctx.prenomArtisan), donnees: {} };
       }

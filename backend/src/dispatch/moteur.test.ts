@@ -104,6 +104,88 @@ async function repondre(jeton: string, action: 'accepter' | 'refuser'): Promise<
 }
 
 describe('scénario N6 : artisan complet, le client accepte un confrère', () => {
+  it('garde la demande chez l’artisan si son agenda se libère avant la transmission', async () => {
+    const { a, p1, p2 } = await creerReseau();
+    const appel = await appelComplet(a, '+33639200031');
+    expect((await banc.outil('verifier_disponibilite', appel)).etat).toBe('aucun_creneau');
+    await banc.bdd.indisponibilite.deleteMany({ where: { artisan_id: a.artisan_id } });
+    const result = await lancer(appel);
+    expect(result.etat).toBe('artisan_disponible');
+    expect(result.donnees['creneaux']).toHaveLength(3);
+    expect(await banc.bdd.mission.count({ where: { entreprise_id: a.entreprise_id } })).toBe(0);
+    expect(smsVers(p1.mobile)).toHaveLength(0);
+    expect(smsVers(p2.mobile)).toHaveLength(0);
+  });
+
+  it('garde la priorité à l’artisan quand la demande a déjà un rendez-vous confirmé', async () => {
+    const { a, p1 } = await creerReseau();
+    await banc.bdd.indisponibilite.deleteMany({ where: { artisan_id: a.artisan_id } });
+    const appel = await appelComplet(a, '+33639200032');
+    const dispo = await banc.outil('verifier_disponibilite', appel);
+    const slots = dispo.donnees['creneaux'] as { jeton: string }[];
+    expect(
+      (
+        await banc.outil('reserver_creneau', appel, {
+          jeton_creneau: slots[0]?.jeton,
+          client: { nom: 'M. Client' },
+        })
+      ).etat,
+    ).toBe('confirme');
+    expect((await lancer(appel)).etat).toBe('deja_reserve');
+    expect(await banc.bdd.mission.count({ where: { entreprise_id: a.entreprise_id } })).toBe(0);
+    expect(smsVers(p1.mobile)).toHaveLength(0);
+  });
+
+  it('arbitre une réservation directe et une transmission simultanées pour la même demande', async () => {
+    const { a, p1 } = await creerReseau();
+    // Julien est libre jeudi, mais le client demande ensuite vendredi uniquement.
+    await banc.bdd.indisponibilite.updateMany({
+      where: { artisan_id: a.artisan_id },
+      data: { debut: new Date('2026-11-12T23:00:00Z') },
+    });
+    const client = '+33639200034';
+    const appel = await appelComplet(a, client);
+    const dispo = await banc.outil('verifier_disponibilite', appel);
+    const slots = dispo.donnees['creneaux'] as { jeton: string }[];
+    const [direct, network] = await Promise.all([
+      banc.outil('reserver_creneau', appel, {
+        jeton_creneau: slots[0]?.jeton,
+        client: { nom: 'M. Client' },
+      }),
+      banc.outil('chercher_partenaire', appel, {
+        consentement_transmission: true,
+        client: { nom: 'M. Client' },
+        preferences: { date_min: '2026-11-13', date_max: '2026-11-13' },
+      }),
+    ]);
+    if (network.etat === 'recherche_lancee') {
+      expect(direct.etat).toBe('mission_en_cours');
+      expect((await repondre(jetonDans(smsVers(p1.mobile)[0]), 'accepter')).etat).toBe('acceptee');
+    } else {
+      expect(network.etat).toBe('deja_reserve');
+      expect(direct.etat).toBe('confirme');
+      expect(smsVers(p1.mobile)).toHaveLength(0);
+    }
+    expect(
+      await banc.bdd.rendezVous.count({
+        where: { demande: { appel: { fournisseur_call_id: appel.call_id } }, statut: 'confirme' },
+      }),
+    ).toBe(1);
+    expect(smsVers(client)).toHaveLength(1);
+  });
+
+  it('respecte la désactivation du réseau même avec des partenaires disponibles', async () => {
+    const { a, p1 } = await creerReseau();
+    await banc.bdd.parametresAssistant.update({
+      where: { entreprise_id: a.entreprise_id },
+      data: { partenaires_actifs: false },
+    });
+    const appel = await appelComplet(a, '+33639200033');
+    expect((await lancer(appel)).etat).toBe('aucun_partenaire');
+    expect(smsVers(p1.mobile)).toHaveLength(0);
+    expect(await banc.bdd.mission.count({ where: { entreprise_id: a.entreprise_id } })).toBe(0);
+  });
+
   it('sollicite le partenaire favori, ne confirme rien avant son acceptation, puis notifie tout le monde', async () => {
     const { a, p1, p2 } = await creerReseau();
     const client = '+33639200001';
@@ -483,6 +565,28 @@ describe('qui peut être sollicité (filtres F1 à F7 sur de vraies données)', 
 });
 
 describe('partenariats (tâches 3.01 et 3.02)', () => {
+  it('retrouve une entreprise inscrite par numéro et attend son accord avant de lui transmettre une mission', async () => {
+    const a = await banc.entreprise({
+      communes: ['74010'],
+      centre: { latitude: 45.8992, longitude: 6.1294, rayon_km: 5 },
+    });
+    const b = await banc.entreprise({ accepte_missions: true });
+    const invitation = await inviterPartenaire(banc.bdd, a.entreprise_id, {
+      contact: b.mobile,
+      taux_commission: 10,
+    });
+    expect(invitation.ok).toBe(true);
+    if (!invitation.ok) return;
+    expect(invitation.valeur.partenaire_id).toBe(b.entreprise_id);
+    const appel = await appelComplet(a, '+33639200035');
+    expect((await lancer(appel)).etat).toBe('aucun_partenaire');
+    expect(smsVers(b.mobile)).toHaveLength(0);
+    await repondreInvitation(banc.deps, b.entreprise_id, invitation.valeur.id, 'accepter');
+    expect((await lancer(appel)).etat).toBe('recherche_lancee');
+    expect(smsVers(b.mobile)).toHaveLength(1);
+    expect((await lancer(appel)).etat).toBe('en_cours');
+    expect(smsVers(b.mobile)).toHaveLength(1);
+  });
   it('refuse la réservation avec des conditions modifiées et encore non acceptées', async () => {
     const { a, p1, p2 } = await creerReseau();
     const client = '+33639200024';

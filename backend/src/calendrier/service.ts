@@ -91,6 +91,7 @@ export interface DemandeReservation {
   debut: DateTime;
   fin: DateTime;
   demandeId?: string | undefined;
+  missionId?: string;
   clientId?: string | undefined;
   adresse?: string | undefined;
   /** Titre de l'événement créé dans l'agenda de l'artisan. */
@@ -99,7 +100,7 @@ export interface DemandeReservation {
 
 export type ResultatReservation =
   | { ok: true; rendezVous: RendezVous }
-  | { ok: false; raison: 'indisponible' | 'erreur_calendrier' };
+  | { ok: false; raison: 'indisponible' | 'erreur_calendrier' | 'mission_en_cours' };
 
 /** Code PostgreSQL d'une violation de contrainte EXCLUDE. */
 function estViolationExclusion(erreur: unknown): boolean {
@@ -111,12 +112,35 @@ function estViolationExclusion(erreur: unknown): boolean {
 
 class CreneauPris extends Error {}
 
+/** Une demande ne peut pas être réservée en direct et transmise en même temps. */
+export async function lockRequest(tx: Prisma.TransactionClient, requestId: string) {
+  await tx.$queryRaw`SELECT id FROM demandes WHERE id = ${requestId}::uuid FOR UPDATE`;
+  return tx.demande.findUniqueOrThrow({
+    where: { id: requestId },
+    select: {
+      mission: { select: { id: true, statut: true } },
+      rendez_vous: { where: { statut: 'confirme' }, select: { id: true }, take: 1 },
+    },
+  });
+}
+
 export async function reserverCreneau(
   deps: Pick<Dependances, 'bdd' | 'agenda' | 'horloge'>,
   d: DemandeReservation,
   transaction?: Prisma.TransactionClient,
 ): Promise<ResultatReservation> {
   const reserve = async (tx: Prisma.TransactionClient): Promise<ResultatReservation> => {
+    if (d.demandeId) {
+      const request = await lockRequest(tx, d.demandeId);
+      if (request.rendez_vous.length > 0) throw new CreneauPris();
+      if (
+        request.mission &&
+        request.mission.id !== d.missionId &&
+        ['recherche', 'proposee', 'acceptee'].includes(request.mission.statut)
+      ) {
+        return { ok: false, raison: 'mission_en_cours' };
+      }
+    }
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${d.artisanId}, 0))`;
     const libres = await creneauxArtisan({ bdd: tx, agenda: deps.agenda }, d.artisanId, {
       maintenant: deps.horloge(),

@@ -54,7 +54,7 @@ Recette des 10 et 11 décembre 2026 : [matrice des parcours, preuves et prérequ
 | 3.02 ✅ (fonctions testées ; routes HTTP avec le dashboard, Phase 4) | Invitation et acceptation d'un partenariat (API, sans interface). | Test : invitation → acceptation → partenariat actif. |
 | 3.03 ✅ | Filtrage des candidats F1–F7 (fonction pure). | Tests unitaires de chaque critère. |
 | 3.04 ✅ | Score et ordre de sollicitation. | Tests unitaires de l'ordre. |
-| 3.05 ✅ (faux SMS) | Outil `chercher_partenaire` + création de la mission + première sollicitation par SMS. | Scénario N6 jusqu'à la réception du SMS par le partenaire de test. |
+| 3.05 ✅ (faux SMS) | Outil `chercher_partenaire`, priorité à l'artisan appelé, création de la mission et première sollicitation par SMS. | N6 jusqu'au SMS fictif du partenaire. Aucun envoi si l'artisan a une place ou si la demande est réservée. Même en simultané, une seule voie aboutit (réservation directe ou transmission). |
 | 3.06 ✅ (page servie par le backend ; RDV dans le faux agenda) | Page mission `/m/{jeton}` (accepter/refuser) avec vérification du créneau dans la même transaction. | Acceptation → RDV dans l'agenda du partenaire ; double clic → une seule acceptation. |
 | 3.07 ✅ (logique testée avec horloge simulée) | Expiration des délais et passage au suivant (pg-boss). | Test avec horloge simulée : refus / expiration → partenaire suivant → échec final. |
 | 3.08 ✅ (faux SMS) | Notifications : client (confirmation), apporteur, partenaire ; SMS d'échec. | Scénarios N6 et « aucun partenaire » complets. |

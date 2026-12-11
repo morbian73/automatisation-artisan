@@ -1,11 +1,13 @@
 # Recette du MVP des 10 et 11 décembre 2026
 
-**Feu vert pour un premier appel web ElevenLabs sur données fictives.** La suite locale a réussi avec 222 tests sur 222 dans 22 fichiers. Le banc a réussi 27 scénarios sur 27. Les scénarios figurent aussi dans la suite générale. Avant le pilote chez un artisan, suivre les six étapes en fin de document.
+**Feu vert pour un premier appel web ElevenLabs sur données fictives.** Après le contrôle complémentaire du réseau privé le 11 décembre, la suite locale a réussi avec 227 tests sur 227 dans 22 fichiers. Le banc a réussi 27 scénarios sur 27. Les scénarios figurent aussi dans la suite générale. Avant le pilote chez un artisan, suivre les six étapes en fin de document.
+
+Les cinq contrôles ajoutés dans [moteur.test.ts](../backend/src/dispatch/moteur.test.ts) portent sur l'invitation par téléphone et l'accord du confrère, le réseau désactivé, une place qui se libère, une demande déjà réservée et une réservation simultanée à la transmission. Dans ce dernier cas, une seule réservation aboutit et le client reçoit un seul SMS fictif. Le test du [tableau connecté](../backend/src/tableau/tableau.test.ts) couvre les deux côtés de la commission de 24 € sur 200 € HT à 12 %.
 
 ### Rejouer les contrôles
 
 1. Depuis la racine du dépôt, lancer `pnpm verifier`, puis `pnpm test:appels`. Chaque commande utilise une base temporaire.
-2. Pour le contrôle ciblé, lancer `pnpm exec vitest run backend/src/agent/calendrier.test.ts backend/src/dispatch/moteur.test.ts backend/src/appels/fin-appel.test.ts backend/src/banc/scenarios.test.ts -t "simultan|concurren|N6b|annule toute la réservation locale"`. Deux passages indépendants ont réussi les six tests sélectionnés. Une autre épreuve sur base jetable a répété trois fois une course entre deux clients avec quatre livraisons de fin d'appel. Chaque fois, un événement, un rendez-vous confirmé et un SMS au bon client.
+2. Pour le contrôle ciblé, lancer `pnpm exec vitest run backend/src/agent/calendrier.test.ts backend/src/dispatch/moteur.test.ts backend/src/appels/fin-appel.test.ts backend/src/banc/scenarios.test.ts -t "simultan|concurren|N6b|annule toute la réservation locale"`. Avant les cinq ajouts, deux passages indépendants ont réussi les six tests sélectionnés. Une autre épreuve sur base jetable a répété trois fois une course entre deux clients avec quatre livraisons de fin d'appel. Chaque fois, un événement, un rendez-vous confirmé et un SMS au bon client.
 3. Pour explorer sans compte, lancer `node backend/scripts/demo-tableau.ts`, puis ouvrir [la démo](http://127.0.0.1:4011/demo). Choisir « Recommencer la démo » pour retrouver les exemples initiaux.
 4. Pour refaire l'appel sur la base de développement, lancer `pnpm dev`, puis `pnpm demo:appel` dans un second terminal. Ouvrir [le tableau connecté](http://localhost:4000/app), demander un lien pour `julien@demo.invalid` et le récupérer dans [les notifications fictives](http://127.0.0.1:4000/dev/notifications). Vérifier « Appels » et « Rendez-vous ». Arrêter le serveur avec Ctrl+C.
 5. Pour vérifier le format ElevenLabs hors ligne, lancer `pnpm agent:publier -- --apercu`.

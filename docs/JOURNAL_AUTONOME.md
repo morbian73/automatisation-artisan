@@ -148,3 +148,11 @@ Décisions prises pendant la recette :
 - Avant acceptation, la fiche du partenaire affiche uniquement les informations structurées nécessaires. Le texte dicté pouvait contenir une rue ou un e-mail. Les journaux HTTP utilisent le modèle de route, et la purge des textes anciens couvre aussi les appels sans transcription.
 - La qualification normalise « œ » pour reconnaître le signal d'alerte déjà prévu. U2b reproduit la phrase qui recevait auparavant une réponse ordinaire.
 - Un passage intermédiaire s'est arrêté sur le format de fichiers en cours d'édition. Après formatage, un passage a réussi 220 tests, avec deux fichiers absents car leurs processus n'ont pas démarré à temps. Un contrôle ciblé réussi a aussi signalé un retard à la fermeture d'un processus. La suite générale traite désormais un fichier à la fois sur sa base commune et garde toutes les assertions de concurrence. Le passage final des 22 fichiers a terminé avec le code 0. Le pilote PostgreSQL signale encore l'avertissement de compatibilité déjà connu.
+
+### 11 décembre 2026 — priorité de l’artisan et apport d’affaires [3.05]
+
+Deux cas reproduits avant correction lançaient une recherche de partenaire à tort. Dans le premier, une place venait de se libérer chez l’artisan appelé. Dans le second, le client avait déjà réservé chez lui. Le serveur vérifie maintenant la demande et les disponibilités avec les préférences du client avant transmission. Il traite une seule décision à la fois sur la même demande pour éviter qu’une réservation directe et une mission concurrentes aboutissent ensemble.
+
+Cinq tests ajoutés dans le moteur, dont la recherche par numéro et l’accord de l’entreprise invitée. Les 37 tests du réseau et du tableau ciblés ont réussi. Résultat de pnpm verifier : 22 fichiers sur 22, 227 tests sur 227, types, lint et format réussis. Les 27 appels simulés inclus dans ce total ont aussi réussi séparément. Aperçu des 11 outils sans publication et réponse HTTP 200 de la démo locale et de ses trois ressources. L’avertissement du pilote PostgreSQL reste présent.
+
+Les deux entreprises doivent déjà avoir un compte. L’inscription d’un confrère invité par lien reste à concevoir en 4.02. Le parcours connecté vérifie le suivi des commissions, sans transfert d’argent. Aucun appel ni envoi réel. Voir [le bilan et les limites](RECETTE_LOCALE.md).

@@ -17,6 +17,10 @@ Les deux conditions sont vérifiées **dans la même transaction** au moment de 
 
 ## 3. Filtrage des candidats
 
+L'apporteur saisit le téléphone ou l'e-mail d'une entreprise déjà inscrite dans « Partenaires » et propose son taux. Le partenaire répond depuis son propre tableau. Ce lien autorise les transmissions dans un seul sens. Pour transmettre dans l'autre sens, il faut une seconde invitation. L'inscription autonome d'un artisan extérieur reste à développer (4.02).
+
+Avant une nouvelle transmission, le serveur reconsulte les disponibilités de l'entreprise appelée avec les préférences envoyées pour cette recherche. Si un créneau s'est libéré, il le propose au client. Une demande déjà réservée ne déclenche aucune mission. En cas de demandes simultanées, le verrou sur la demande empêche de réserver en direct et de lancer une mission en parallèle.
+
 Candidats = artisans ayant un **partenariat actif** avec l'artisan initial (réseau fermé, accepté des deux côtés).
 
 | # | Critère | Règle |
@@ -80,7 +84,7 @@ stateDiagram-v2
 SMS (et e-mail) :
 > « [NomPlateforme] Mission proposée par {entreprise_initiale} : fuite sous évier, Chambéry (73000), mardi 12/11 14 h–16 h. Commission convenue : 10 %. Répondez avant 14 h 35 : {lien} »
 
-La page de la mission affiche la catégorie, la commune, le créneau, l'urgence et la description **sans** nom de rue ni téléphone. Les coordonnées complètes ne sont révélées **qu'après acceptation** (minimisation RGPD).
+Avant acceptation, la page présente les informations structurées de la proposition, dont la catégorie, la commune et le créneau. Elle masque aussi la description libre, qui pourrait contenir des coordonnées. Les coordonnées complètes ne sont révélées **qu'après acceptation** et validation du créneau.
 
 ## 8. Ce que dit l'agent pendant l'attente
 

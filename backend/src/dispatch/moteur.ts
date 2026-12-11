@@ -11,7 +11,7 @@ import { DateTime } from 'luxon';
 
 import { enJson } from '../bdd/client.ts';
 import { libelleOral, type Intervalle } from '../calendrier/creneaux.ts';
-import { reserverCreneau } from '../calendrier/service.ts';
+import { lockRequest, reserverCreneau } from '../calendrier/service.ts';
 import { estMobileFrancais } from '../commun/telephone.ts';
 import type { Dependances } from '../dependances.ts';
 import type { Demande, Prisma } from '../generated/prisma/client.ts';
@@ -97,6 +97,7 @@ export interface LancementMission {
 }
 
 export type ResultatLancement =
+  | { etat: 'deja_reserve' }
   | { etat: 'recherche_lancee'; missionId: string; delaiEstimeMin: number }
   | { etat: 'aucun_partenaire' };
 
@@ -143,6 +144,9 @@ export async function lancerMission(
 
   const envoi = dateEnvoi(maintenant, l.urgence, params);
   const mission = await deps.bdd.$transaction(async (tx) => {
+    const request = await lockRequest(tx, l.demande.id);
+    if (request.mission) return request.mission;
+    if (request.rendez_vous.length > 0) return null;
     const creee = await tx.mission.create({
       data: {
         entreprise_id: l.entrepriseId,
@@ -164,6 +168,7 @@ export async function lancerMission(
     return creee;
   });
 
+  if (!mission) return { etat: 'deja_reserve' };
   await avancerMission(deps, mission.id);
   return {
     etat: 'recherche_lancee',
@@ -428,6 +433,7 @@ export async function repondreSollicitation(
         debut: parisDepuisDate(s.creneau_debut),
         fin: parisDepuisDate(s.creneau_fin),
         demandeId: s.mission.demande_id,
+        missionId,
         clientId: s.mission.demande.client_id ?? undefined,
         adresse: s.mission.demande.adresse ?? undefined,
         titre: `Mission partenaire — ${s.mission.categorie.nom}`,
