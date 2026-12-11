@@ -7,6 +7,8 @@
 
 > **Légende** (mise à jour du 13 novembre 2026, mode autonome) : ✅ terminé · ◐ partiel · ⏸ en attente d'une action du fondateur. Le détail est dans [JOURNAL_AUTONOME.md](JOURNAL_AUTONOME.md). « Testé en simulation » = vérifié avec de faux fournisseurs, pas encore en conditions réelles.
 
+Recette des 10 et 11 décembre 2026 : [matrice des parcours, preuves et prérequis du pilote](RECETTE_LOCALE.md).
+
 ## Phase 0 — Préparation (terminée)
 - [x] Documentation, audit, comparatifs, ADR.
 - [x] **Validation des ADR par le fondateur** (2026-11-06) → statuts passés à « Accepté ».
@@ -23,11 +25,11 @@
 | 1.05b ⏸ (demande les comptes ElevenLabs et Retell) | Test comparatif de 30 appels en français (accents, bruit, téléphones et adresses dictés) entre ElevenLabs et Retell. | Tableau des résultats (latence, erreurs de transcription) ; ADR 0002 confirmé, ou remplacé par un nouvel ADR si Retell l'emporte. |
 | 1.06 ✅ (testé en simulation) | Outil `debut_appel` (données de seed : 1 entreprise de démo) + authentification par secret. | L'assistant dit le nom de l'entreprise de démo ; un test refuse un secret invalide. |
 | 1.07 ✅ (testé en simulation ; appel réel à faire) | Outils `qualifier_demande` + `prendre_message` (sans calendrier). | Scénarios N3, P4, P10 réussis en appel réel ; la demande apparaît en base. |
-| 1.08 ✅ (format interne ; format ElevenLabs à brancher) | Webhook de fin d'appel : stockage de la transcription + génération du résumé structuré. | Après un appel, `appels.resume` contient catégorie, urgence, coordonnées et issue. |
+| 1.08 ✅ (webhook ElevenLabs signé testé localement ; livraison réelle à vérifier) | Webhook de fin d'appel : stockage de la transcription + génération du résumé structuré. | Après un appel, `appels.resume` contient catégorie, urgence, coordonnées et issue. |
 | 1.09 ✅ (faux SMS / faux e-mail) | Notification artisan par SMS (résumé court) et par e-mail. | L'artisan de démo reçoit le SMS moins d'1 min après l'appel. |
 | 1.10 ⏸ (demande un compte Twilio et un numéro) | Numéro 04 Twilio au nom du fondateur (bundle « Particulier ») importé dans l'agent ; renvoi conditionnel testé depuis un mobile ; scénario anti-boucle vérifié. | Appel vers le mobile test (sans réponse) → renvoi → accueil → message → SMS reçu ; aucune boucle. **🎯 Démo 1 prête.** |
 | 1.11 ✅ (testé en simulation) | Détection des urgences + consignes de sécurité (gaz, dégât des eaux). | Scénarios U1, U2 réussis. |
-| 1.12 ✅ (26 scénarios, agent scripté ; client simulé par LLM : plus tard, clé d'API nécessaire) | Banc d'appels simulés en texte (client simulé par un LLM) + 6 premiers scénarios. | `pnpm test:appels` rejoue les scénarios et affiche réussite/échec. |
+| 1.12 ✅ (27 scénarios, agent scripté ; client simulé par LLM : plus tard, clé d'API nécessaire) | Banc d'appels simulés en texte (client simulé par un LLM) + 6 premiers scénarios. | `pnpm test:appels` rejoue les scénarios et affiche réussite/échec. |
 
 ## Phase 2 — Calendrier (cahier : phase 3)
 
@@ -72,7 +74,7 @@
 | 4.07 ✅ (API + page provisoire) | Commissions : totaux du mois, passage à « payée ». | — |
 | 4.08 ✅ (API + page provisoire) | Paramètres de l'assistant (accueil, transfert, options). | Une modification est prise en compte au prochain appel. |
 | 4.09 ◐ (API protégée et aperçu fictif ; écran connecté restant) | Admin : appels en erreur, coûts, entreprises. | — |
-| 4.10 ◐ (démo provisoire vérifiée à 375 px dans le navigateur ; essai sur téléphone avec un artisan restant) | Responsive mobile (artisan sur chantier). | Parcours principaux utilisables sur un écran de 375 px. |
+| 4.10 ◐ | Responsive mobile (artisan sur chantier). | Démo et tableau connecté vérifiés à 375 px dans Edge. Essai sur téléphone avec un artisan restant. |
 
 ## Phase 5 — Juridique, mise en production et pilote (cahier : phase 6)
 
@@ -83,7 +85,7 @@
 | 5.03 ⏸ (fondateur) | Structure juridique + numéros français définitifs (justificatifs). | Numéros actifs au nom de la société. |
 | 5.04 ⏸ (compte hébergeur à créer) | Déploiement PaaS UE (staging + production), sauvegardes, supervision des erreurs. | Restauration d'une sauvegarde testée. |
 | 5.05 ✅ | Purges RGPD automatiques. | Test : une transcription de 91 jours est supprimée. |
-| 5.06 ◐ (26 scénarios simulés au vert ; 20 appels réels à faire) | Les 24 scénarios d'appels au vert + 20 appels réels manuels. | Critères de passage de [TESTS.md](TESTS.md) §4 atteints. |
+| 5.06 ◐ | 27 scénarios simulés réussis. 20 appels réels à effectuer. | Critères de passage de [TESTS.md](TESTS.md) §4 atteints. |
 | 5.07 | Mise en service chez le 1ᵉʳ artisan (renvoi d'appel), suivi quotidien la 1ʳᵉ semaine. | 1 semaine sans fausse confirmation. |
 | 5.08 | Extension aux 3 artisans + réseau partenaires. | — |
 | 5.09 | Revue hebdomadaire des métriques ([TESTS.md](TESTS.md) §5) et corrections. | Rapport hebdo produit 4 semaines de suite. |

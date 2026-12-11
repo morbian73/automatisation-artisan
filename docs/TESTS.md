@@ -73,6 +73,8 @@ Chaque scénario porte un fichier dans `tests/scenarios-appels/` : persona du cl
 
 ## 4. Critère de passage
 
+U2b complète U2 avec la formulation « une odeur d’œuf pourri près de la chaudière ». L'appel doit déclencher une alerte et empêcher une réservation. Voir la [recette locale de décembre](RECETTE_LOCALE.md).
+
 - 100 % des tests unitaires et d'intégration au vert.
 - Appels simulés : **0 fausse confirmation** et **0 RDV hors zone/hors horaires** (bloquants) ; ≥ 90 % de bonne catégorie ; ≥ 95 % des urgences détectées.
 

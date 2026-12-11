@@ -72,7 +72,7 @@ Rien d'autre à installer : la base de données est embarquée (pas de Docker).
 4. Voir les SMS et e-mails que les faux fournisseurs auraient envoyés : <http://127.0.0.1:4000/dev/notifications>
 5. Ouvrir le tableau de bord : <http://localhost:4000/app> (bien `localhost`). Saisir `julien@demo.invalid`, puis ouvrir la page de l'étape 4, copier le lien de connexion (`http://localhost:4000/auth/callback?jeton=…`) et le coller dans le navigateur.
    Autres comptes de démonstration : `sophie@demo.invalid` (partenaire à Aix-les-Bains), `marc@demo.invalid` (partenaire à Annecy).
-6. Rejouer les 26 scénarios d'appel de [docs/TESTS.md](docs/TESTS.md) :
+6. Rejouer les 27 scénarios d'appel de [docs/TESTS.md](docs/TESTS.md) :
    ```bash
    pnpm test:appels
    ```

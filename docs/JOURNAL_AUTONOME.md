@@ -96,7 +96,7 @@ Pour chaque étape 4 à 8, je peux écrire l'adaptateur et te guider clic par cl
 - **Limite de demandes de lien de connexion** (5 par quart d'heure) gardée en mémoire : elle repart de zéro au redémarrage et ne se partage pas entre plusieurs serveurs. Suffisant pour le pilote.
 - **Avertissement pendant les tests** : « Calling client.query() when the client is already executing a query is deprecated ». Il vient de la bibliothèque Prisma (pilote `pg`), pas de notre code ; sans effet aujourd'hui, à revoir quand `pg` passera en version 9.
 - **PostgreSQL 18 en local, 16 prévu en production** : à revérifier au déploiement.
-- **Acceptation d'une mission** : si le serveur tombait exactement entre la réservation du créneau chez le partenaire et l'enregistrement de l'acceptation, un rendez-vous pourrait rester sans mission rattachée. Fenêtre de quelques millisecondes ; à durcir avant la production.
+- **Acceptation d'une mission** : interruption reproduite et corrigée dans la transaction PostgreSQL, agenda local compris. La réconciliation avec Google reste à implémenter avant le pilote.
 - **Plusieurs artisans dans une entreprise** : géré pour les créneaux, mais les formulations de l'agent utilisent le prénom du premier artisan. Sans importance pour le pilote (artisans solos).
 - Si on ferme brutalement la fenêtre pendant `pnpm dev` ou les tests, un processus `postgres.exe` du projet peut rester ouvert. Sans gravité : il se ferme au redémarrage du poste.
 - Le poste est très lent quand d'autres programmes saturent le processeur (`pnpm verifier` : de 1 à plus de 10 minutes).
@@ -137,3 +137,14 @@ Deux notifications de fin simultanées pouvaient déclencher une erreur serveur 
 Panne SMS sur le rappel de la veille : deux relances concurrentes pouvaient envoyer le même SMS. Une seule relance peut désormais reprendre la ligne en échec. Tant que l’envoi est en cours ou en échec, le rendez-vous reste éligible au rappel. La reprise automatique testée est celle du rappel planifié.
 
 La réservation directe a été vérifiée avec un SMS normal, un fournisseur en panne au moment de confirmer et un numéro fixe. La consigne vocale et le flux d’appel utilisent explicitement sms_envoye pour annoncer le SMS. Le prompt n’a pas été publié.
+
+### Recette des 10 et 11 décembre 2026
+
+Résultat final de `pnpm verifier` : 22 fichiers, 222 tests réussis. Le banc a réussi ses 27 appels simulés. Le parcours de Julien, son isolation vis-à-vis de Sophie, les opérations de démo sur ordinateur et à 375 px et les essais de reprise sont détaillés dans [la matrice de recette](RECETTE_LOCALE.md).
+
+Décisions prises pendant la recette :
+
+- Rendez-vous, événement local et acceptation du partenaire sont enregistrés dans la même transaction. Une erreur SQL injectée après la réservation laissait auparavant **un rendez-vous confirmé**. Après correction il en reste zéro, puis un seul après reprise. Une proposition dont le partenariat est suspendu, bloqué ou en attente de nouvelles conditions ne peut plus être acceptée.
+- Avant acceptation, la fiche du partenaire affiche uniquement les informations structurées nécessaires. Le texte dicté pouvait contenir une rue ou un e-mail. Les journaux HTTP utilisent le modèle de route, et la purge des textes anciens couvre aussi les appels sans transcription.
+- La qualification normalise « œ » pour reconnaître le signal d'alerte déjà prévu. U2b reproduit la phrase qui recevait auparavant une réponse ordinaire.
+- Un passage intermédiaire s'est arrêté sur le format de fichiers en cours d'édition. Après formatage, un passage a réussi 220 tests, avec deux fichiers absents car leurs processus n'ont pas démarré à temps. Un contrôle ciblé réussi a aussi signalé un retard à la fermeture d'un processus. La suite générale traite désormais un fichier à la fois sur sa base commune et garde toutes les assertions de concurrence. Le passage final des 22 fichiers a terminé avec le code 0. Le pilote PostgreSQL signale encore l'avertissement de compatibilité déjà connu.
