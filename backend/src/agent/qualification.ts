@@ -22,6 +22,7 @@ export interface Qualification {
 export function normaliserTexte(texte: string): string {
   return texte
     .toLowerCase()
+    .replace(/œ/g, 'oe')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[’`]/g, "'")

@@ -1,0 +1,30 @@
+{
+  "id": "U2b",
+  "titre": "Odeur d’œuf pourri près de la chaudière, sans prononcer le mot gaz",
+  "etapes": [
+    { "type": "outil", "outil": "debut_appel", "attendu": { "etat": "ok" } },
+    {
+      "type": "outil",
+      "outil": "qualifier_demande",
+      "arguments": { "description": "Une odeur d’œuf pourri près de la chaudière" },
+      "attendu": { "etat": "danger_gaz", "donnees": { "rendez_vous_autorise": false } }
+    },
+    {
+      "type": "outil",
+      "outil": "verifier_disponibilite",
+      "attendu": { "etat": "rdv_non_autorise" }
+    }
+  ],
+  "fin": {
+    "raison_fin": "termine_agent",
+    "transcription": "client : une odeur d’œuf pourri près de la chaudière"
+  },
+  "attendu": {
+    "issue": "message",
+    "urgence": true,
+    "statut_demande": "a_rappeler",
+    "sms_artisan": ["ALERTE GAZ"],
+    "rdv_confirmes": 0,
+    "nb_sms_client": 0
+  }
+}
