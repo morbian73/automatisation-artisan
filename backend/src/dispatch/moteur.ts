@@ -356,7 +356,7 @@ async function notifierEchec(deps: Dependances, missionId: string): Promise<void
 // ───────────────────────────── Réponse du partenaire ─────────────────────────────
 
 export type ResultatReponse =
-  | { etat: 'introuvable' | 'expire' | 'refusee' | 'creneau_indisponible' }
+  | { etat: 'introuvable' | 'expire' | 'refusee' | 'annulee' | 'creneau_indisponible' }
   | { etat: 'deja_repondu'; reponse: string }
   | { etat: 'acceptee'; rendez_vous_id: string };
 
@@ -382,6 +382,8 @@ export async function repondreSollicitation(
 
   const resultat = await deps.bdd.$transaction(async (tx): Promise<ResultatReponse> => {
     await verrouiller(tx, missionId);
+    // Stabilise les conditions contractuelles jusqu'à la fin de la réservation.
+    await tx.$queryRaw`SELECT id FROM partenariats WHERE id = ${apercu.partenariat_id}::uuid FOR SHARE`;
     const s = await tx.sollicitation.findUniqueOrThrow({
       where: { id },
       include: { mission: { include: { demande: true, categorie: true } }, partenariat: true },
@@ -411,19 +413,27 @@ export async function repondreSollicitation(
       await clore('refusee', motif ?? null);
       return { etat: 'refusee' };
     }
+    if (s.partenariat.statut !== 'actif' || s.partenariat.bloque) {
+      await clore('annulee', 'partenariat_inactif');
+      return { etat: 'annulee' };
+    }
 
     // Acceptation : le créneau est réellement réservé chez le partenaire (verrou + revérification
     // de son agenda + contrainte EXCLUDE). S'il a été pris entre-temps, retour en recherche.
-    const reservation = await reserverCreneau(deps, {
-      entrepriseId: s.entreprise_partenaire_id,
-      artisanId: s.artisan_id,
-      debut: parisDepuisDate(s.creneau_debut),
-      fin: parisDepuisDate(s.creneau_fin),
-      demandeId: s.mission.demande_id,
-      clientId: s.mission.demande.client_id ?? undefined,
-      adresse: s.mission.demande.adresse ?? undefined,
-      titre: `Mission partenaire — ${s.mission.categorie.nom}`,
-    });
+    const reservation = await reserverCreneau(
+      deps,
+      {
+        entrepriseId: s.entreprise_partenaire_id,
+        artisanId: s.artisan_id,
+        debut: parisDepuisDate(s.creneau_debut),
+        fin: parisDepuisDate(s.creneau_fin),
+        demandeId: s.mission.demande_id,
+        clientId: s.mission.demande.client_id ?? undefined,
+        adresse: s.mission.demande.adresse ?? undefined,
+        titre: `Mission partenaire — ${s.mission.categorie.nom}`,
+      },
+      tx,
+    );
     if (!reservation.ok) {
       await clore('annulee', reservation.raison);
       return { etat: 'creneau_indisponible' };
@@ -459,7 +469,7 @@ export async function repondreSollicitation(
   }, OPTIONS_TX);
 
   if (resultat.etat === 'acceptee') await notifierAcceptation(deps, id);
-  if (['refusee', 'expire', 'creneau_indisponible'].includes(resultat.etat)) {
+  if (['refusee', 'expire', 'annulee', 'creneau_indisponible'].includes(resultat.etat)) {
     await avancerMission(deps, missionId);
   }
   return resultat;
@@ -575,7 +585,9 @@ export async function lireFicheMission(
     creneau: libelleOral(creneauDe(s)),
     urgence: s.mission.urgence,
     description:
-      demande.description === null ? null : masquerTelephonesDansTexte(demande.description),
+      acceptee && demande.description !== null
+        ? masquerTelephonesDansTexte(demande.description)
+        : null,
     taux_commission: s.partenariat.taux_commission.toString(),
     repondre_avant: DateTime.fromJSDate(s.expire_le, { zone: FUSEAU_HORAIRE }).toFormat(
       "dd/LL 'à' HH'h'mm",

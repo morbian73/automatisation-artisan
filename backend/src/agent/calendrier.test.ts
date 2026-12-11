@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { EntrepriseCreee } from '../bdd/seed.ts';
+import { ErreurAgenda } from '../calendrier/agenda.ts';
 import { envoyerRappelsVeille } from '../taches/echeances.ts';
 import { creerBanc, idAppel, type Banc } from '../test-utils.ts';
 
@@ -199,6 +200,31 @@ describe('agenda externe, congés et pannes (tâches 2.04 et 2.05)', () => {
       }),
     ).toBe(0);
     expect(smsVers(client)).toHaveLength(0);
+  });
+
+  it('reprend le même créneau après une panne à la création de l’événement', async () => {
+    const e = await banc.entreprise();
+    const client = '+33639100009';
+    const { appel, creneaux } = await jusquAuxCreneaux(e, client);
+    const charge = { jeton_creneau: creneaux[0]?.jeton, client: { nom: 'Client Reprise' } };
+    const creation = vi
+      .spyOn(banc.deps.agenda, 'creerEvenement')
+      .mockRejectedValueOnce(new ErreurAgenda('agenda indisponible'));
+    try {
+      expect((await banc.outil('reserver_creneau', appel, charge)).etat).toBe('erreur');
+      expect(creation).toHaveBeenCalledTimes(1);
+    } finally {
+      creation.mockRestore();
+    }
+    const where = { artisan_id: e.artisan_id };
+    expect(await banc.bdd.rendezVous.count({ where: { ...where, statut: 'confirme' } })).toBe(0);
+    expect(await banc.bdd.evenementAgendaLocal.count({ where })).toBe(0);
+    expect(smsVers(client)).toHaveLength(0);
+    const dispo = await banc.outil('verifier_disponibilite', appel);
+    expect((dispo.donnees['creneaux'] as Creneau[])[0]?.debut).toBe(creneaux[0]?.debut);
+    expect((await banc.outil('reserver_creneau', appel, charge)).etat).toBe('confirme');
+    expect(await banc.bdd.evenementAgendaLocal.count({ where })).toBe(1);
+    expect(smsVers(client)).toHaveLength(1);
   });
 });
 
@@ -469,6 +495,27 @@ describe('consultation, annulation et déplacement (tâche 2.09, scénario N5)',
     });
     expect(dispo.etat).toBe('ok');
     const creneaux = dispo.donnees['creneaux'] as Creneau[];
+    const before = smsVers(client).length;
+    const failure = vi
+      .spyOn(banc.deps.agenda, 'creerEvenement')
+      .mockRejectedValueOnce(new ErreurAgenda('écriture interrompue'));
+    try {
+      expect(
+        (
+          await banc.outil('reserver_creneau', appel, {
+            jeton_creneau: creneaux[0]?.jeton,
+            client: { nom: 'Mme Durand' },
+            rendez_vous_a_deplacer_id: rdvId,
+          })
+        ).etat,
+      ).toBe('erreur');
+    } finally {
+      failure.mockRestore();
+    }
+    expect(await banc.bdd.rendezVous.findUniqueOrThrow({ where: { id: rdvId } })).toMatchObject({
+      statut: 'confirme',
+    });
+    expect(smsVers(client)).toHaveLength(before);
     const r = await banc.outil('reserver_creneau', appel, {
       jeton_creneau: creneaux[0]?.jeton,
       client: { nom: 'Mme Durand' },
@@ -482,9 +529,30 @@ describe('consultation, annulation et déplacement (tâche 2.09, scénario N5)',
     });
     expect(tous.map((x) => x.statut)).toEqual(['annule', 'confirme']);
     expect(tous[1]?.debut.toISOString()).toBe('2026-11-16T07:00:00.000Z');
+    expect(smsVers(client)).toHaveLength(before + 1);
+    expect(smsVers(client).at(-1)).toContain(creneaux[0]?.libelle_oral);
+    const apres = await jusquAuxCreneaux(e, '+33639100033');
+    expect(apres.creneaux.map((c) => c.debut)).toContain('2026-11-13T08:00:00.000+01:00');
     expect(await banc.bdd.evenementAgendaLocal.count({ where: { artisan_id: e.artisan_id } })).toBe(
       1,
     );
+  });
+
+  it('accepte une annulation exactement deux heures avant le début', async () => {
+    const { e, client, rdvId } = await avecRdv();
+    banc.temps.regler('2026-11-13T06:00');
+    try {
+      const appel = { call_id: idAppel(), numero: e.numero, appelant: client };
+      expect((await banc.outil('annuler_rdv', appel, { rendez_vous_id: rdvId })).etat).toBe(
+        'annule',
+      );
+      expect(
+        await banc.bdd.evenementAgendaLocal.count({ where: { artisan_id: e.artisan_id } }),
+      ).toBe(0);
+      expect(smsVers(client).at(-1)).toContain('bien annulé');
+    } finally {
+      banc.temps.regler('2026-11-12T09:00');
+    }
   });
 });
 

@@ -107,7 +107,11 @@ describe('scénario N6 : artisan complet, le client accepte un confrère', () =>
   it('sollicite le partenaire favori, ne confirme rien avant son acceptation, puis notifie tout le monde', async () => {
     const { a, p1, p2 } = await creerReseau();
     const client = '+33639200001';
-    const appel = await appelComplet(a, client);
+    const appel = await appelComplet(
+      a,
+      client,
+      'Fuite chez M. Client, 12 rue de la Paix, contact client@exemple.invalid ou 06 39 55 55 55',
+    );
 
     const dispo = await banc.outil('verifier_disponibilite', appel);
     expect(dispo.etat).toBe('aucun_creneau');
@@ -156,6 +160,7 @@ describe('scénario N6 : artisan complet, le client accepte un confrère', () =>
     });
     expect(fiche.body).not.toContain('06 39 55 55 55');
     expect(fiche.body).not.toContain('rue de la Paix');
+    expect(fiche.body).not.toContain('client@exemple.invalid');
     const html = await banc.app.inject({ method: 'GET', url: `/m/${jeton}` });
     expect(html.headers['content-type']).toContain('text/html');
     expect(html.body).toContain('Accepter la mission');
@@ -215,6 +220,50 @@ describe('scénario N6 : artisan complet, le client accepte un confrère', () =>
     expect(fin.corps).toMatchObject({ issue: 'mission' });
   });
 
+  it('annule toute la réservation locale si la transaction de mission échoue puis accepte au rejeu', async () => {
+    const { a, p1 } = await creerReseau();
+    const client = '+33639200003';
+    const mission = await lancer(await appelComplet(a, client));
+    const missionId = mission.donnees['mission_id'] as string;
+    const jeton = jetonDans(smsVers(p1.mobile)[0]);
+    // Provoque un échec SQL déterministe à la dernière étape, après la création du RDV.
+    const obstacle = await banc.bdd.commission.create({
+      data: {
+        mission_id: missionId,
+        apporteur_id: a.entreprise_id,
+        partenaire_id: p1.entreprise_id,
+        taux: 10,
+      },
+    });
+    const tentative = await banc.app.inject({
+      method: 'POST',
+      url: `/m/${jeton}/accepter`,
+      headers: { accept: 'application/json' },
+    });
+    expect(tentative.statusCode).toBe(500);
+    expect(await banc.bdd.mission.findUniqueOrThrow({ where: { id: missionId } })).toMatchObject({
+      statut: 'proposee',
+      rendez_vous_id: null,
+    });
+    expect(
+      await banc.bdd.rendezVous.count({ where: { artisan_id: p1.artisan_id, statut: 'confirme' } }),
+    ).toBe(0);
+    expect(
+      await banc.bdd.evenementAgendaLocal.count({ where: { artisan_id: p1.artisan_id } }),
+    ).toBe(0);
+    expect(smsVers(client)).toHaveLength(0);
+    await banc.bdd.commission.delete({ where: { id: obstacle.id } });
+    expect((await repondre(jeton, 'accepter')).etat).toBe('acceptee');
+    expect((await repondre(jeton, 'accepter')).etat).toBe('acceptee');
+    expect(
+      await banc.bdd.rendezVous.count({ where: { artisan_id: p1.artisan_id, statut: 'confirme' } }),
+    ).toBe(1);
+    expect(
+      await banc.bdd.evenementAgendaLocal.count({ where: { artisan_id: p1.artisan_id } }),
+    ).toBe(1);
+    expect(smsVers(client)).toHaveLength(1);
+  });
+
   it('deux acceptations simultanées : une seule aboutit', async () => {
     const { a, p1 } = await creerReseau();
     await lancer(await appelComplet(a, '+33639200002'));
@@ -231,6 +280,37 @@ describe('scénario N6 : artisan complet, le client accepte un confrère', () =>
 });
 
 describe('refus, expiration, échec (tâches 3.07 et 3.08)', () => {
+  it('enregistre la panne du SMS de proposition, envoie le courriel et poursuit après expiration', async () => {
+    const { a, p1, p2 } = await creerReseau();
+    const client = '+33639200015';
+    const appel = await appelComplet(a, client);
+    banc.deps.sms.enPanne = true;
+    try {
+      const r = await lancer(appel);
+      const missionId = r.donnees['mission_id'] as string;
+      const messages = await banc.bdd.notification.findMany({
+        where: { mission_id: missionId, modele: 'sollicitation_mission' },
+      });
+      expect(messages).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ canal: 'sms', destinataire: p1.mobile, statut: 'echec' }),
+          expect.objectContaining({ canal: 'email', statut: 'envoyee' }),
+        ]),
+      );
+      expect(smsVers(p1.mobile)).toHaveLength(0);
+      banc.deps.sms.enPanne = false;
+      banc.temps.avancer({ minutes: 16 });
+      await traiterEcheancesMissions(banc.deps);
+      expect(smsVers(p2.mobile)).toHaveLength(1);
+      expect(smsVers(client)).toHaveLength(0);
+      expect(
+        await banc.bdd.rendezVous.count({ where: { demande: { mission: { id: missionId } } } }),
+      ).toBe(0);
+    } finally {
+      banc.deps.sms.enPanne = false;
+      banc.temps.regler('2026-11-12T09:00');
+    }
+  });
   it('refus → partenaire suivant ; expiration → échec final avec SMS au client et à l’apporteur', async () => {
     const { a, p1, p2 } = await creerReseau();
     const client = '+33639200011';
@@ -403,6 +483,26 @@ describe('qui peut être sollicité (filtres F1 à F7 sur de vraies données)', 
 });
 
 describe('partenariats (tâches 3.01 et 3.02)', () => {
+  it('refuse la réservation avec des conditions modifiées et encore non acceptées', async () => {
+    const { a, p1, p2 } = await creerReseau();
+    const client = '+33639200024';
+    await lancer(await appelComplet(a, client));
+    const ancienLien = jetonDans(smsVers(p1.mobile)[0]);
+    const p = await banc.bdd.partenariat.findFirstOrThrow({
+      where: { partenaire_id: p1.entreprise_id },
+    });
+    expect(
+      (await modifierPartenariat(banc.bdd, a.entreprise_id, p.id, { taux_commission: 15 })).ok,
+    ).toBe(true);
+    expect((await repondre(ancienLien, 'accepter')).etat).toBe('annulee');
+    expect(smsVers(client)).toHaveLength(0);
+    expect(await banc.bdd.rendezVous.count({ where: { artisan_id: p1.artisan_id } })).toBe(0);
+    expect(smsVers(p2.mobile)).toHaveLength(1);
+    expect(await repondreInvitation(banc.deps, p1.entreprise_id, p.id, 'refuser')).toMatchObject({
+      ok: true,
+      valeur: { statut: 'refuse' },
+    });
+  });
   it('invitation → acceptation → partenariat actif', async () => {
     const a = await banc.entreprise();
     const b = await banc.entreprise({ email: 'contact-b-3.02@test.invalid' });

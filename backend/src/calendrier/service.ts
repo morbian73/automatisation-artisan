@@ -8,7 +8,7 @@ import { FUSEAU_HORAIRE } from '@secretaire/shared';
 import { DateTime } from 'luxon';
 
 import type { Dependances } from '../dependances.ts';
-import type { RendezVous } from '../generated/prisma/client.ts';
+import type { Prisma, RendezVous } from '../generated/prisma/client.ts';
 import { ErreurAgenda } from './agenda.ts';
 import { calculerCreneaux, type DemiJournee, type Intervalle } from './creneaux.ts';
 
@@ -41,7 +41,7 @@ export async function dureeIntervention(
 
 /** Créneaux libres d'un artisan. Lève `ErreurAgenda` si l'agenda externe est injoignable. */
 export async function creneauxArtisan(
-  deps: Pick<Dependances, 'bdd' | 'agenda'>,
+  deps: { bdd: Prisma.TransactionClient; agenda: Dependances['agenda'] },
   artisanId: string,
   f: FenetreRecherche,
 ): Promise<Intervalle[]> {
@@ -60,7 +60,7 @@ export async function creneauxArtisan(
     deps.bdd.rendezVous.findMany({
       where: { artisan_id: artisanId, statut: 'confirme', debut: bornes, fin: apres },
     }),
-    deps.agenda.occupations(artisanId, debutFenetre, finFenetre),
+    deps.agenda.occupations(artisanId, debutFenetre, finFenetre, deps.bdd),
   ]);
 
   const occupes: Intervalle[] = [
@@ -114,71 +114,66 @@ class CreneauPris extends Error {}
 export async function reserverCreneau(
   deps: Pick<Dependances, 'bdd' | 'agenda' | 'horloge'>,
   d: DemandeReservation,
+  transaction?: Prisma.TransactionClient,
 ): Promise<ResultatReservation> {
-  let rendezVous: RendezVous;
-  try {
-    rendezVous = await deps.bdd.$transaction(
-      async (tx) => {
-        // 1. Verrou par artisan, relâché automatiquement à la fin de la transaction.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${d.artisanId}, 0))`;
-
-        // 2. Revérification complète : le créneau doit encore exister, à la minute près.
-        const libres = await creneauxArtisan({ bdd: deps.bdd, agenda: deps.agenda }, d.artisanId, {
-          maintenant: deps.horloge(),
-          dureeMin: Math.round(d.fin.diff(d.debut, 'minutes').minutes),
-          dateMin: d.debut,
-          dateMax: d.fin,
-          delaiMinReservationMin: 0,
-        });
-        if (!libres.some((c) => c.debut.toMillis() === d.debut.toMillis())) throw new CreneauPris();
-
-        // 3. Insertion : la contrainte EXCLUDE refuse tout chevauchement résiduel.
-        return tx.rendezVous.create({
-          data: {
-            entreprise_id: d.entrepriseId,
-            artisan_id: d.artisanId,
-            demande_id: d.demandeId ?? null,
-            client_id: d.clientId ?? null,
-            debut: d.debut.toJSDate(),
-            fin: d.fin.toJSDate(),
-            adresse: d.adresse ?? null,
-          },
-        });
+  const reserve = async (tx: Prisma.TransactionClient): Promise<ResultatReservation> => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${d.artisanId}, 0))`;
+    const libres = await creneauxArtisan({ bdd: tx, agenda: deps.agenda }, d.artisanId, {
+      maintenant: deps.horloge(),
+      dureeMin: Math.round(d.fin.diff(d.debut, 'minutes').minutes),
+      dateMin: d.debut,
+      dateMax: d.fin,
+      delaiMinReservationMin: 0,
+    });
+    if (!libres.some((c) => c.debut.toMillis() === d.debut.toMillis())) throw new CreneauPris();
+    const rendezVous = await tx.rendezVous.create({
+      data: {
+        entreprise_id: d.entrepriseId,
+        artisan_id: d.artisanId,
+        demande_id: d.demandeId ?? null,
+        client_id: d.clientId ?? null,
+        debut: d.debut.toJSDate(),
+        fin: d.fin.toJSDate(),
+        adresse: d.adresse ?? null,
       },
-      { timeout: 15_000, maxWait: 15_000 },
+    });
+    const evenementId = await deps.agenda.creerEvenement(
+      {
+        artisanId: d.artisanId,
+        debut: d.debut,
+        fin: d.fin,
+        titre: d.titre,
+      },
+      tx,
     );
+    return {
+      ok: true,
+      rendezVous: await tx.rendezVous.update({
+        where: { id: rendezVous.id },
+        data: { google_event_id: evenementId },
+      }),
+    };
+  };
+
+  // La mission peut passer au partenaire suivant après un conflit de réservation.
+  // Le point de sauvegarde laisse sa transaction utilisable après une erreur SQL.
+  if (transaction) await transaction.$executeRaw`SAVEPOINT reservation`;
+  try {
+    if (!transaction)
+      return await deps.bdd.$transaction(reserve, { timeout: 15_000, maxWait: 15_000 });
+    const result = await reserve(transaction);
+    await transaction.$executeRaw`RELEASE SAVEPOINT reservation`;
+    return result;
   } catch (erreur) {
-    if (erreur instanceof CreneauPris || estViolationExclusion(erreur)) {
-      return { ok: false, raison: 'indisponible' };
+    if (transaction) {
+      await transaction.$executeRaw`ROLLBACK TO SAVEPOINT reservation`;
+      await transaction.$executeRaw`RELEASE SAVEPOINT reservation`;
     }
+    if (erreur instanceof CreneauPris || estViolationExclusion(erreur))
+      return { ok: false, raison: 'indisponible' };
     if (erreur instanceof ErreurAgenda) return { ok: false, raison: 'erreur_calendrier' };
     throw erreur;
   }
-
-  // Événement dans l'agenda de l'artisan. S'il échoue, on annule : pas de RDV « fantôme ».
-  try {
-    const evenementId = await deps.agenda.creerEvenement({
-      artisanId: d.artisanId,
-      debut: d.debut,
-      fin: d.fin,
-      titre: d.titre,
-    });
-    rendezVous = await deps.bdd.rendezVous.update({
-      where: { id: rendezVous.id },
-      data: { google_event_id: evenementId },
-    });
-  } catch {
-    await deps.bdd.rendezVous.update({
-      where: { id: rendezVous.id },
-      data: {
-        statut: 'annule',
-        annule_le: deps.horloge().toJSDate(),
-        motif_annulation: 'agenda_injoignable',
-      },
-    });
-    return { ok: false, raison: 'erreur_calendrier' };
-  }
-  return { ok: true, rendezVous };
 }
 
 /** Annule un rendez-vous confirmé et retire l'événement de l'agenda de l'artisan. */
