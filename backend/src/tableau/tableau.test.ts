@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { EntrepriseCreee } from '../bdd/seed.ts';
 import { purgerDonnees } from '../taches/purges.ts';
-import { creerBanc, idAppel, type Banc } from '../test-utils.ts';
+import { creerBanc, idAppel, numeroFictif, DATE_DE_TEST, type Banc } from '../test-utils.ts';
 
 let banc: Banc;
 beforeAll(async () => {
@@ -57,7 +57,7 @@ async function compte(options: Parameters<Banc['entreprise']>[0] = {}): Promise<
 }
 
 const api = (
-  c: Compte | null,
+  c: Pick<Compte, 'cookie'> | null,
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   url: string,
   payload?: object,
@@ -432,6 +432,225 @@ describe('partenaires, missions et commissions depuis le tableau de bord (tâche
     expect(
       (await api(a, 'PATCH', `/commissions/${dues[0]?.id ?? ''}`, { statut: 'payee' })).json(),
     ).toMatchObject({ statut: 'payee' });
+  });
+});
+
+describe('inscription par SMS fictif [4.02]', () => {
+  const send = (a: Compte, contact: string) =>
+    api(a, 'POST', '/partenariats/invitations', { contact, taux_commission: 12 });
+  const sms = (mobile: string) => banc.deps.sms.envoyes.filter((s) => s.destinataire === mobile);
+  const post = (path: string, data: object) => api(null, 'POST', '/inscription/' + path, data);
+  async function invite(a: Compte, mobile = numeroFictif(true)) {
+    const result = await send(a, mobile);
+    expect(result.statusCode).toBe(200);
+    const jeton = /#invitation=(\S+)$/.exec(sms(mobile).at(-1)?.texte ?? '')?.[1] ?? '';
+    expect(jeton).toHaveLength(43);
+    expect(result.body).not.toContain(jeton);
+    return { mobile, jeton, id: result.json<{ id: string }>().id };
+  }
+  async function form(jeton: string, email = emailUnique()) {
+    expect((await post('code', { jeton, email })).statusCode).toBe(200);
+    const message = banc.deps.email.envoyes.filter((m) => m.destinataire === email).at(-1);
+    const code = /\b\d{6}\b/.exec(message?.texte ?? '')?.[0] ?? '';
+    expect(code).toHaveLength(6);
+    return {
+      jeton,
+      email,
+      code,
+      raison_sociale: 'Atelier partenaire',
+      nom: 'Martin',
+      prenom: 'Camille',
+      communes: ['73065'],
+      jours: [4],
+      debut: '13:00',
+      fin: '18:00',
+      categories: ['fuite'],
+      urgences: false,
+      accepte: true,
+    };
+  }
+
+  it('du SMS à la commission des deux entreprises, une seule inscription même sur double clic', async () => {
+    const a = await compte({ raison_sociale: 'Atelier Julien' });
+    const { jeton, mobile } = await invite(a);
+    expect(sms(mobile)).toHaveLength(1);
+    expect((await post('consulter', { jeton })).json()).toMatchObject({
+      entreprise: 'Atelier Julien',
+      taux_commission: '12',
+    });
+    expect((await api(a, 'GET', '/partenariats')).json()).toEqual([]);
+    const profile = await form(jeton);
+    const responses = await Promise.all([post('accepter', profile), post('accepter', profile)]);
+    expect(responses.map((r) => r.statusCode).sort()).toEqual([200, 410]);
+    const p = {
+      cookie:
+        String(responses.find((r) => r.statusCode === 200)?.headers['set-cookie']).split(';')[0] ??
+        '',
+    };
+    expect((await api(p, 'GET', '/moi')).json()).toMatchObject({
+      entreprise: 'Atelier partenaire',
+      email: profile.email,
+      role: 'proprietaire',
+    });
+    expect((await api(a, 'GET', '/partenariats')).json()).toMatchObject([
+      { statut: 'actif', taux_commission: '12', autre_entreprise: 'Atelier partenaire' },
+    ]);
+    expect(await banc.bdd.entreprise.count({ where: { telephone_contact: mobile } })).toBe(1);
+    expect((await post('consulter', { jeton })).statusCode).toBe(410);
+    await banc.bdd.indisponibilite.create({
+      data: {
+        artisan_id: a.e.artisan_id,
+        debut: new Date('2026-11-01T00:00:00Z'),
+        fin: new Date('2026-12-31T00:00:00Z'),
+      },
+    });
+    const client = numeroFictif(true);
+    const appel = { call_id: idAppel(), numero: a.e.numero, appelant: client };
+    await banc.outil('qualifier_demande', appel, { description: 'Fuite sous l’évier' });
+    await banc.outil('verifier_zone', appel, {
+      adresse_texte: '12 rue de la Paix, 73000 Chambéry',
+    });
+    expect((await banc.outil('verifier_disponibilite', appel)).etat).toBe('aucun_creneau');
+    expect(
+      (
+        await banc.outil('chercher_partenaire', appel, {
+          consentement_transmission: true,
+          client: { nom: 'Mme Cliente' },
+        })
+      ).etat,
+    ).toBe('recherche_lancee');
+    const before = await api(p, 'GET', '/missions?sens=recues');
+    expect(before.json()).toMatchObject([{ reponse: 'en_attente', client: null, adresse: null }]);
+    expect(before.body).not.toContain(client);
+    expect(sms(client)).toHaveLength(0);
+    expect(sms(mobile)).toHaveLength(2);
+    const proposal = sms(mobile)[1]?.texte ?? '';
+    expect(proposal).toContain('13 h');
+    expect(proposal).toContain('12 %');
+    const link = /\/m\/(\S+)$/.exec(proposal)?.[1] ?? '';
+    const acceptance = await banc.app.inject({
+      method: 'POST',
+      url: '/m/' + link + '/accepter',
+      headers: { accept: 'application/json' },
+    });
+    expect(acceptance.json()).toMatchObject({ etat: 'acceptee' });
+    expect(sms(client)).toHaveLength(1);
+    const accepted = (await api(p, 'GET', '/missions?sens=recues')).json<
+      { rendez_vous_id: string }[]
+    >();
+    expect(accepted).toMatchObject([{ client: { nom: 'Mme Cliente' } }]);
+    const id = accepted[0]?.rendez_vous_id ?? '';
+    expect((await api(p, 'GET', '/rendez-vous')).body).toContain(id);
+    const path = '/rendez-vous/' + id + '/intervention';
+    const work = { statut: 'realisee', montant_ht: '200' };
+    banc.temps.avancer({ hours: 6 });
+    try {
+      expect((await api(p, 'POST', path, { ...work, paye: false })).statusCode).toBe(200);
+      expect((await api(a, 'GET', '/commissions?statut=due')).json()).toEqual([]);
+      expect((await api(p, 'POST', path, { ...work, paye: true })).statusCode).toBe(200);
+      for (const [actor, sens] of [
+        [a, 'a_recevoir'],
+        [p, 'a_verser'],
+      ] as const) {
+        expect((await api(actor, 'GET', '/commissions')).json()).toMatchObject([
+          { sens, statut: 'due', montant_eur: '24' },
+        ]);
+      }
+    } finally {
+      banc.temps.regler(DATE_DE_TEST);
+    }
+  });
+  it('isole les invitations et invalide les liens refusés, annulés ou périmés', async () => {
+    const a = await compte(),
+      b = await compte();
+    const { jeton, id, mobile } = await invite(a);
+    expect((await send(a, mobile.replace('+33', '0'))).statusCode).toBe(409);
+    expect(sms(mobile)).toHaveLength(1);
+    const path = '/partenariats/invitations-sms';
+    expect((await api(b, 'GET', path)).json()).toEqual([]);
+    const own = await api(a, 'GET', path);
+    expect(own.body).not.toContain(jeton);
+    expect(own.body).not.toContain(mobile);
+    expect((await api(b, 'POST', path + '/' + id + '/annuler')).statusCode).toBe(404);
+    expect((await api(a, 'POST', path + '/' + id + '/annuler')).statusCode).toBe(200);
+    expect((await post('consulter', { jeton })).statusCode).toBe(410);
+    const second = await invite(a, mobile);
+    expect((await post('refuser', { jeton: second.jeton })).statusCode).toBe(200);
+    expect((await post('code', { jeton: second.jeton, email: emailUnique() })).statusCode).toBe(
+      410,
+    );
+    const third = await invite(a, mobile);
+    banc.temps.avancer({ hours: 72 });
+    try {
+      expect((await post('consulter', { jeton: third.jeton })).statusCode).toBe(410);
+      expect((await api(a, 'GET', path)).json()).toMatchObject([{ statut: 'expiree' }]);
+      expect(await banc.bdd.entreprise.count({ where: { telephone_contact: mobile } })).toBe(0);
+    } finally {
+      banc.temps.regler(DATE_DE_TEST);
+    }
+  });
+  it('interdit un taux modifié, un accord absent, un e-mail usurpé et un profil invalide', async () => {
+    const a = await compte();
+    const { jeton, mobile } = await invite(a);
+    const data = await form(jeton);
+    for (const override of [
+      { taux_commission: 0 },
+      { mobile: a.e.mobile },
+      { accepte: false },
+      { debut: '18:00' },
+      { jours: [] },
+      { communes: ['99999'] },
+      { categories: ['absent'] },
+      { email: emailUnique() },
+    ]) {
+      expect((await post('accepter', { ...data, ...override })).statusCode).toBeGreaterThanOrEqual(
+        400,
+      );
+    }
+    const duplicate = await form(jeton, a.email);
+    expect((await post('accepter', duplicate)).json()).toEqual({ etat: 'compte_existant' });
+    expect(await banc.bdd.entreprise.count({ where: { telephone_contact: mobile } })).toBe(0);
+    expect((await api(a, 'GET', '/partenariats')).json()).toEqual([]);
+  });
+  it('refuse les codes expirés et limite les essais, puis accepte un nouveau code', async () => {
+    const a = await compte();
+    const { jeton } = await invite(a);
+    const data = await form(jeton);
+    banc.temps.avancer({ minutes: 15 });
+    try {
+      expect((await post('accepter', data)).json()).toEqual({ etat: 'code_expire' });
+      const fresh = await form(jeton);
+      for (let i = 0; i < 5; i++)
+        expect((await post('accepter', { ...fresh, code: '000000' })).json()).toEqual({
+          etat: 'code_incorrect',
+        });
+      expect((await post('accepter', fresh)).json()).toEqual({ etat: 'code_expire' });
+      expect((await post('accepter', await form(jeton))).statusCode).toBe(200);
+    } finally {
+      banc.temps.regler(DATE_DE_TEST);
+    }
+  });
+  it('reprend après panne SMS puis e-mail, sans créer deux invitations simultanées', async () => {
+    const a = await compte();
+    const mobile = numeroFictif(true);
+    banc.deps.sms.enPanne = true;
+    try {
+      expect((await send(a, mobile)).statusCode).toBe(503);
+    } finally {
+      banc.deps.sms.enPanne = false;
+    }
+    expect(sms(mobile)).toHaveLength(0);
+    const results = await Promise.all([send(a, mobile), send(a, mobile)]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(sms(mobile)).toHaveLength(1);
+    const jeton = /#invitation=(\S+)$/.exec(sms(mobile)[0]?.texte ?? '')?.[1] ?? '';
+    banc.deps.email.enPanne = true;
+    try {
+      expect((await post('code', { jeton, email: emailUnique() })).statusCode).toBe(503);
+    } finally {
+      banc.deps.email.enPanne = false;
+    }
+    expect((await post('accepter', await form(jeton))).statusCode).toBe(200);
   });
 });
 

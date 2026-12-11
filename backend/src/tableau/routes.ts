@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { messageAccueil } from '../agent/outils/appel.ts';
 import { normaliserTelephone } from '../commun/telephone.ts';
 import { exigerSession, utilisateurDe } from '../comptes/routes.ts';
+import { inviteBySms } from '../comptes/invitations.ts';
 import type { Dependances } from '../dependances.ts';
 import {
   changerSuspension,
@@ -28,6 +29,8 @@ const CODES: Record<string, number> = {
   introuvable: 404,
   transition_interdite: 409,
   deja_partenaire: 409,
+  sms_indisponible: 503,
+  invitation_indisponible: 409,
   commission_deja_payee: 409,
 };
 
@@ -416,13 +419,17 @@ export function enregistrerRoutesTableau(app: FastifyInstance, deps: Dependances
     const corps = z
       .object({
         contact: z.string().trim().min(3).max(254),
-        taux_commission: z.number().min(0).max(50),
+        taux_commission: z.number().min(0).max(50).multipleOf(0.01),
         priorite: z.number().int().min(1).max(5).optional(),
       })
       .strict()
       .safeParse(requete.body);
     if (!corps.success) return invalide(reponse, corps.error);
-    return repondre(reponse, await inviterPartenaire(bdd, moi, corps.data));
+    const result = await inviterPartenaire(bdd, moi, corps.data);
+    if (!result.ok && result.raison === 'entreprise_inconnue') {
+      return repondre(reponse, await inviteBySms(deps, moi, corps.data));
+    }
+    return repondre(reponse, result);
   });
 
   app.post<{ Params: { id: string; action: string } }>(

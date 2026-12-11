@@ -88,7 +88,12 @@ Authentification par session (cookie `httpOnly`). Tout est filtré par l'`entrep
 | Méthode | Endpoint | Rôle |
 |---|---|---|
 | GET | `/partenariats` | Partenaires actifs / invitations. |
-| POST | `/partenariats/invitations` | Inviter un artisan (e-mail ou téléphone). |
+| POST | `/partenariats/invitations` | Entreprise connue par e-mail ou téléphone → invitation au tableau. Mobile français inconnu en exercice local → SMS fictif avec lien privé, `sms_envoye` et date limite. Conflit 409, échec SMS 503. |
+| GET | `/partenariats/invitations-sms` | Invitations de l'apporteur connecté, mobile masqué, statut, expiration et taux. |
+| POST | `/partenariats/invitations-sms/:id/annuler` | Révoquer son invitation en attente. |
+| POST | `/inscription/consulter`, `/inscription/refuser` | Jeton du lien SMS dans le corps. Lire les conditions et le catalogue ou refuser sans créer de compte. Lien invalide, consommé ou expiré → 410. |
+| POST | `/inscription/code` | Jeton et e-mail. Code fictif valable 15 minutes. Limite de cinq demandes par adresse et invitation sur 15 minutes, 429 au-delà. |
+| POST | `/inscription/accepter` | Jeton, e-mail, code, raison_sociale, prenom, nom, communes (INSEE), categories (codes), jours (1 à 7), debut et fin (HH:mm), urgences et accepte=true. Crée le profil, le partenariat et la session. Profil invalide 400, code ou compte en conflit 409, lien inutilisable 410. |
 | POST | `/partenariats/{id}/accepter` · `/refuser` · `/suspendre` | — |
 | PATCH | `/partenariats/{id}` | Taux de commission, priorité (accord des deux parties requis pour le taux). |
 | GET | `/missions?sens=donnees\|recues` | Historique. |

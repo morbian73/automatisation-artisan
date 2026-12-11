@@ -11,6 +11,7 @@ import { enregistrerRoutesMission } from './dispatch/routes.ts';
 import { etatSante } from './sante.ts';
 import { enregistrerPageTableau } from './tableau/page.ts';
 import { enregistrerRoutesTableau } from './tableau/routes.ts';
+import { registerInvitations } from './comptes/invitations.ts';
 import { CHEMINS_SENSIBLES } from './securite/masquage.ts';
 
 declare module 'fastify' {
@@ -94,6 +95,7 @@ export function creerApp(
   enregistrerRoutesAppels(app, deps);
   enregistrerRoutesMission(app, deps);
   enregistrerRoutesAuth(app, deps);
+  registerInvitations(app, deps);
   enregistrerRoutesTableau(app, deps);
   enregistrerPageTableau(app, deps.config.NODE_ENV !== 'production');
   // Routes « bac à sable » : jamais en production.

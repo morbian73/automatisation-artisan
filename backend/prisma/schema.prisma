@@ -73,6 +73,7 @@ model Entreprise {
   rendez_vous             RendezVous[]
   partenariats_apporteur  Partenariat[]        @relation("partenariats_apporteur")
   partenariats_partenaire Partenariat[]        @relation("partenariats_partenaire")
+  invitations_sms         InvitationInscription[]
   missions                Mission[]
   utilisateurs            Utilisateur[]
 
@@ -482,6 +483,27 @@ model RendezVous {
 }
 
 // ───────────────────────── Réseau de partenaires ─────────────────────────
+
+/// Invitation d'un mobile sans compte. Une seule offre par apporteur et mobile.
+model InvitationInscription {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  apporteur_id    String    @db.Uuid
+  mobile          String
+  taux_commission Decimal   @db.Decimal(5, 2)
+  priorite        Int
+  jeton_hash      String    @unique
+  cree_le         DateTime  @db.Timestamptz(3)
+  expire_le       DateTime  @db.Timestamptz(3)
+  statut          String    @default("envoi")
+  code_hash       String?
+  code_expire_le  DateTime? @db.Timestamptz(3)
+  essais          Int       @default(0)
+  apporteur       Entreprise @relation(fields: [apporteur_id], references: [id])
+
+  @@unique([apporteur_id, mobile])
+  @@index([expire_le])
+  @@map("invitations_inscription")
+}
 
 enum StatutPartenariat {
   invite

@@ -35,6 +35,7 @@ pnpm initialiser      # créer le fichier .env local avec des secrets aléatoire
 pnpm dev              # démarrer la base locale + le backend (http://127.0.0.1:4000/sante) ; arrêt : Ctrl + C
 pnpm db:migrate       # créer / mettre à jour les tables (démarre la base locale embarquée si besoin)
 pnpm db:generer       # régénérer le client Prisma (fait automatiquement par pnpm install)
+pnpm demo:partenaire  # ouvrir ensuite http://127.0.0.1:4012/atelier (base jetable, messages fictifs)
 pnpm test:appels      # rejouer les 27 scénarios d'appels simulés (base temporaire, faux fournisseurs)
 pnpm demo:appel       # simuler un appel contre le serveur lancé par pnpm dev (variantes : -- message | partenaire | gaz)
 pnpm agent:publier    # créer / mettre à jour l'agent ElevenLabs (-- --apercu pour ne rien envoyer) : docs/BRANCHER_ELEVENLABS.md

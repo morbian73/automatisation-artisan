@@ -32,6 +32,7 @@
 | `rendez_vous` | Créneau réservé chez un artisan (lié à Google Agenda). |
 | `interventions` | Réalisation effective d'un RDV (statut, montant HT déclaré). |
 | `partenariats` | Relation acceptée entre deux entreprises : taux de commission, priorité, statut. |
+| `invitations_inscription` | Invitation privée par mobile, unique par apporteur et mobile. Le mobile est une donnée personnelle. L'offre fixe taux et priorité. Le jeton et le code sont stockés sous forme d'empreintes dans cette table. Les messages fictifs de développement restent lisibles localement. Suppression par la purge plus de 24 h après expiration. |
 | `missions` | Demande transmise à un partenaire (missions transmises / reçues). |
 | `sollicitations` | Chaque proposition d'une mission à un partenaire (ordre, délai, réponse). |
 | `mission_evenements` | Journal immuable des transitions de mission. |
@@ -64,6 +65,7 @@ erDiagram
     artisans ||--o{ rendez_vous : "assure"
     rendez_vous ||--o| interventions : "réalisée par"
     entreprises ||--o{ partenariats : "apporteur"
+    entreprises ||--o{ invitations_inscription : "invite par SMS"
     entreprises ||--o{ partenariats : "partenaire"
     demandes ||--o| missions : "transmise"
     partenariats ||--o{ missions : "cadre"

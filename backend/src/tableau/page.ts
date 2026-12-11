@@ -7,6 +7,7 @@
 // partir de données), et la page est servie avec une politique CSP stricte.
 import type { FastifyInstance } from 'fastify';
 import { registerDemo } from './demo.ts';
+import { registrationScript } from './inscription.ts';
 
 const HTML = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
@@ -43,6 +44,10 @@ label{display:block;margin:.6rem 0 .2rem;font-size:.9rem} input,select,textarea{
 input[type=checkbox]{width:auto;margin-right:.4rem} pre{white-space:pre-wrap;font-family:inherit;background:#f4f5f7;padding:.6rem;border-radius:.5rem}
 .message{background:#fff7e6;border:1px solid #f0c36d;border-radius:.6rem;padding:.7rem;margin:.6rem 0}
 .navigation-mobile{display:none}
+.inscription{max-width:34rem;margin:auto}
+.inscription fieldset{margin:1rem 0;border:1px solid #d9dde3;border-radius:.5rem}
+.inscription legend{font-weight:600}
+.inscription button:disabled,.inscription input:disabled{opacity:.55}
 @media (max-width: 480px){
   nav{padding:.35rem 1rem .5rem;overflow:visible}
   nav button{display:none}
@@ -221,6 +226,8 @@ const PAGES = {
     const d = r.donnees;
     const chiffre = (n, texte) => carte(el('strong', {}, n), texte);
     const rdvs = await api('GET', '/rendez-vous');
+    // Une réponse lente de l'accueil ne doit pas recouvrir l'onglet déjà choisi.
+    if (onglets.hidden || document.getElementById('ecran-mobile').value !== 'Accueil') return;
     const prochain = rdvs.ok && rdvs.donnees.filter(v => v.statut === 'confirme' && Date.parse(v.debut) >= Date.now()).sort((a,b) => Date.parse(a.debut)-Date.parse(b.debut))[0];
     afficher(el('h1', {}, 'Votre journée'), carte(el('h2', {}, 'Rappels à traiter'), el('p', {}, d.demandes_a_rappeler + ' à rappeler · ' + d.dont_urgentes + ' en urgence'), el('button', {classe:'action', onclick:()=>ouvrir('À rappeler')}, 'Voir les rappels')), carte(el('h2', {}, 'Prochain rendez-vous'), el('p', {}, prochain ? quand(prochain.debut) + ' · ' + (prochain.adresse || 'Adresse à préciser') : rdvs.ok ? 'Aucun rendez-vous confirmé dans les 14 prochains jours.' : 'Agenda indisponible.'), el('button',{classe:'action secondaire',onclick:()=>ouvrir('Rendez-vous')}, 'Voir les rendez-vous')), el('div', { classe: 'chiffres' },
       chiffre(d.appels_7_jours, 'appels sur 7 jours'),
@@ -265,19 +272,29 @@ const PAGES = {
       v.intervention ? el('p', {}, v.intervention.statut === 'realisee' ? 'Intervention réalisée' : 'Intervention non réalisée',
         v.intervention.montant_ht_declare != null ? ' · ' + v.intervention.montant_ht_declare + ' € HT' : '',
         v.intervention.paye ? ' · Client réglé' : '') : null,
-      v.statut === 'confirme' && (typeof demoRequest !== 'function' || Date.parse(v.fin) <= Date.now()) ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null);
+      v.statut === 'confirme' && (typeof demoRequest !== 'function' || Date.parse(v.fin) <= Date.now()) ? el('button', { classe: 'action secondaire', onclick: () => declarer(v.id) }, 'Déclarer l’intervention') : null,
+      typeof demoRequest !== 'function' && v.intervention?.statut === 'realisee' && !v.intervention.paye ? el('button',{classe:'action secondaire',onclick:()=>declarer(v.id,v.intervention.montant_ht_declare)},'Enregistrer le règlement du client') : null);
     afficher(typeof demoRequest === 'function'
       ? el('button', {classe:'action secondaire', onclick:()=>afficherSemaine(r.donnees, 0, fiche)}, 'Voir la semaine')
       : [], r.donnees.map(fiche));
   },
   'Partenaires': async () => {
     const r = await api('GET', '/partenariats');
-    const formulaire = el('form', { classe: 'carte', onsubmit: (e) => {
+    const invitations = typeof demoRequest === 'function' ? null : await api('GET','/partenariats/invitations-sms');
+    const formulaire = el('form', { classe: 'carte', onsubmit: async (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
-      agir('POST', '/partenariats/invitations', { contact: f.get('contact'), taux_commission: Number(f.get('taux')) }, PAGES['Partenaires']);
+      const submit=e.target.querySelector('input[type=submit]');
+      submit.disabled=true;
+      try{
+        const sent=await api('POST', '/partenariats/invitations', { contact: f.get('contact'), taux_commission: Number(f.get('taux')) });
+        if(!sent.ok)return alerte(invitationErrors[sent.donnees?.etat] || sent.donnees?.etat || 'Invitation impossible.');
+        await PAGES['Partenaires']();
+        alerte(sent.donnees.statut==='sms_envoye'?'SMS fictif envoyé. Le lien est valable 72 heures.':'Invitation disponible dans le tableau du partenaire.');
+      }catch{alerte('Vérifiez votre connexion puis la liste des invitations.')}finally{submit.disabled=false;}
     } },
-      el('h3', {}, 'Inviter un artisan déjà inscrit'),
+      el('h3', {}, invitations?.ok?'Inviter un artisan':'Inviter un artisan déjà inscrit'),
+      invitations?.ok ? el('p',{classe:'gris'},'Un nouveau mobile français recevra un lien d’inscription par SMS fictif. Une entreprise déjà inscrite retrouvera l’invitation dans son tableau.') : null,
       typeof demoRequest === 'function' ? el('p', {}, 'Le contact fictif est prérempli. Aucun message ne sera envoyé.') : null,
       el('label', {for:'contact'}, 'Son e-mail ou son téléphone'), el('input', { id:'contact', name: 'contact', value: typeof demoRequest === 'function' ? demoContact : '', required: true }),
       el('label', {}, 'Commission proposée (% du montant HT)'), el('input', { name: 'taux', type: 'number', min: '0', max: '50', step: '0.5', value: '10', required: true }),
@@ -289,7 +306,14 @@ const PAGES = {
       el('p', { classe: 'gris' }, 'Commission : ', p.taux_commission, ' % · priorité ', p.priorite),
       p.statut === 'invite' && p.mon_role === 'partenaire' ? [bouton('Accepter', 'accepter', p.id), bouton('Refuser', 'refuser', p.id)] : null,
       p.statut === 'actif' ? bouton('Suspendre', 'suspendre', p.id) : null,
-      p.statut === 'suspendu' ? bouton('Reprendre', 'reprendre', p.id) : null)), formulaire);
+      p.statut === 'suspendu' ? bouton('Reprendre', 'reprendre', p.id) : null)), formulaire,
+      invitations?.ok ? [
+        el('h2',{},'Invitations par SMS'),
+        el('p',{},el('a',{href:'/dev/notifications',target:'_blank',rel:'noreferrer'},'Consulter les messages fictifs')),
+        invitations.donnees.map(i=>carte(el('h3',{},i.mobile,' · ',i.taux_commission,' % HT'),
+          el('p',{},({envoi:'Envoi en cours',envoyee:'En attente jusqu’au '+quand(i.expire_le),refusee:'Refusée',annulee:'Annulée',expiree:'Expirée',echec:'Échec de l’envoi'})[i.statut]),
+          i.statut==='envoyee'?bouton('Annuler l’invitation','annuler','invitations-sms/'+i.id):null))
+      ].flat() : []);
   },
   'Missions': async () => {
     const [donnees, recues] = await Promise.all([api('GET', '/missions?sens=donnees'), api('GET', '/missions?sens=recues')]);
@@ -314,7 +338,7 @@ const PAGES = {
     if (r.donnees.length === 0) return afficher(vide('Aucune commission pour l’instant.'));
     afficher(el('p', { classe: 'gris' }, 'Suivi uniquement : aucun paiement n’est effectué par la plateforme.'), r.donnees.map((c) => carte(
       el('h3', {}, c.sens === 'a_recevoir' ? 'À recevoir de ' : 'À verser à ', c.autre_entreprise || ''),
-      el('p', {}, el('span', { classe: 'puce' }, c.statut), c.montant_eur ? c.montant_eur + ' €' : 'montant à venir', ' (', c.taux, ' %', c.montant_ht_eur ? ' de ' + c.montant_ht_eur + ' € HT' : '', ')'),
+      el('p', {}, el('span', { classe: 'puce' }, {prevue:'Prévue',due:'Due',payee:'Payée',annulee:'Annulée'}[c.statut] || c.statut), c.montant_eur ? c.montant_eur + ' €' : 'montant à venir', ' (', c.taux, ' %', c.montant_ht_eur ? ' de ' + c.montant_ht_eur + ' € HT' : '', ')'),
       el('p', { classe: 'gris' }, c.categorie, ' · ', quand(c.date_mission)),
       c.sens === 'a_recevoir' && c.statut === 'due' ? el('button', { classe: 'action', onclick: () => agir('PATCH', '/commissions/' + c.id, { statut: 'payee' }, PAGES['Commissions']) }, 'J’ai reçu ce paiement') : null)));
   },
@@ -358,7 +382,7 @@ async function detailAppel(id) {
       el('p', { classe: 'gris' }, 'Outils appelés : ', a.outils.map((o) => o.nom + ' (' + o.etat + ')').join(', ') || 'aucun'),
       el('h3', {}, 'Transcription'), el('pre', {}, a.transcription || 'Transcription non disponible (ou déjà effacée).')));
 }
-function declarer(id) {
+function declarer(id, montant='') {
   afficher(el('form', { classe: 'carte', onsubmit: (ev) => {
     ev.preventDefault();
     const f = new FormData(ev.target);
@@ -368,7 +392,7 @@ function declarer(id) {
   } },
     el('h3', {}, 'Déclarer l’intervention'),
     el('label', {}, 'Résultat'), el('select', { name: 'statut' }, el('option', { value: 'realisee' }, 'Réalisée'), el('option', { value: 'non_realisee' }, 'Non réalisée')),
-    el('label', {}, 'Montant HT facturé (€)'), el('input', { name: 'montant', inputmode: 'decimal', placeholder: 'ex. 180,50' }),
+    el('label', {}, 'Montant HT facturé (€)'), el('input', { name: 'montant', inputmode: 'decimal', value:montant||'', placeholder: 'ex. 180,50' }),
     el('label', {}, el('input', { type: 'checkbox', name: 'paye' }), 'Le client a payé'),
     el('input', { type: 'submit', value: 'Enregistrer' }),
     el('button', { type: 'button', classe: 'action secondaire', onclick: PAGES['Rendez-vous'] }, 'Annuler')));
@@ -394,7 +418,11 @@ function ecranConnexion(message) {
     el('label', {for:'email'}, 'Votre adresse e-mail'), el('input', { id:'email', name: 'email', type: 'email', required: true, autocomplete: 'email' }),
     el('input', { type: 'submit', value: 'Recevoir un lien de connexion' })));
 }
+${registrationScript}
 async function demarrer() {
+  if(typeof demoRequest !== 'function' && location.hash.startsWith('#invitation=')){
+    return registrationScreen(location.hash.slice('#invitation='.length)).catch(()=>alerte('Invitation inaccessible. Rechargez la page.'));
+  }
   const moi = await api('GET', '/moi');
   if (!moi.ok) return ecranConnexion();
   document.getElementById('qui').textContent = moi.donnees.entreprise + ' — ' + moi.donnees.email;

@@ -1,8 +1,14 @@
 # Recette du MVP des 10 et 11 décembre 2026
 
-**Feu vert pour un premier appel web ElevenLabs sur données fictives.** Après le contrôle complémentaire du réseau privé le 11 décembre, la suite locale a réussi avec 227 tests sur 227 dans 22 fichiers. Le banc a réussi 27 scénarios sur 27. Les scénarios figurent aussi dans la suite générale. Avant le pilote chez un artisan, suivre les six étapes en fin de document.
+**Feu vert pour un premier appel web ElevenLabs sur données fictives.** Après l'ajout de l'inscription privée le 11 décembre, la suite locale a réussi avec 232 tests sur 232 dans 22 fichiers. Le banc a réussi 27 scénarios sur 27. Les scénarios figurent aussi dans la suite générale. Avant le pilote chez un artisan, suivre les six étapes en fin de document.
 
 Les cinq contrôles ajoutés dans [moteur.test.ts](../backend/src/dispatch/moteur.test.ts) portent sur l'invitation par téléphone et l'accord du confrère, le réseau désactivé, une place qui se libère, une demande déjà réservée et une réservation simultanée à la transmission. Dans ce dernier cas, une seule réservation aboutit et le client reçoit un seul SMS fictif. Le test du [tableau connecté](../backend/src/tableau/tableau.test.ts) couvre les deux côtés de la commission de 24 € sur 200 € HT à 12 %.
+
+### Parcours du nouveau partenaire
+
+L'[atelier isolé](ATELIER_PARTENAIRE.md) permet de reproduire le contrôle dans un navigateur. Le 11 décembre, Julien a envoyé une invitation à 12 %. Camille a validé le code fictif, son profil puis la proposition de mission. La fiche de la mission masquait les coordonnées avant acceptation. Le rendez-vous de 10 h à 11 h 30 est apparu dans son agenda et dans le SMS du client. L'intervention à 200 € HT a donné une commission prévue, puis due après saisie du règlement. Le tableau de Camille indiquait 24 € à verser et celui de Julien 24 € à recevoir. Le bouton de fermeture a arrêté l'atelier.
+
+Les contrôles automatiques complémentaires dans [tableau.test.ts](../backend/src/tableau/tableau.test.ts) couvrent aussi les doubles clics, les liens refusés, annulés ou périmés, les droits sur les invitations, les tentatives de modifier le taux ou le mobile, les codes erronés et les pannes de messagerie.
 
 ### Rejouer les contrôles
 

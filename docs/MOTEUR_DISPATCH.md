@@ -17,7 +17,7 @@ Les deux conditions sont vérifiées **dans la même transaction** au moment de 
 
 ## 3. Filtrage des candidats
 
-L'apporteur saisit le téléphone ou l'e-mail d'une entreprise déjà inscrite dans « Partenaires » et propose son taux. Le partenaire répond depuis son propre tableau. Ce lien autorise les transmissions dans un seul sens. Pour transmettre dans l'autre sens, il faut une seconde invitation. L'inscription autonome d'un artisan extérieur reste à développer (4.02).
+L'apporteur saisit le téléphone ou l'e-mail d'une entreprise déjà inscrite dans « Partenaires » et propose son taux. Le partenaire répond depuis son propre tableau. En développement et en test avec fournisseurs fictifs, un mobile français inconnu déclenche une [invitation privée par SMS](ATELIER_PARTENAIRE.md). Le confrère vérifie son adresse électronique, définit son profil et accepte explicitement le taux. Ce lien autorise les transmissions dans un seul sens. Pour transmettre dans l'autre sens, il faut une seconde invitation. Chaque mission nécessite encore son accord.
 
 Avant une nouvelle transmission, le serveur reconsulte les disponibilités de l'entreprise appelée avec les préférences envoyées pour cette recherche. Si un créneau s'est libéré, il le propose au client. Une demande déjà réservée ne déclenche aucune mission. En cas de demandes simultanées, le verrou sur la demande empêche de réserver en direct et de lancer une mission en parallèle.
 

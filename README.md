@@ -13,6 +13,7 @@ SaaS B2B qui répond au téléphone à la place de l'artisan, 24 h/24 : il compr
 | Voir l'architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Savoir comment l'agent parle au client | [docs/FLUX_APPEL.md](docs/FLUX_APPEL.md) |
 | Comprendre la recherche de partenaires | [docs/MOTEUR_DISPATCH.md](docs/MOTEUR_DISPATCH.md) |
+| Tester l'invitation par SMS jusqu'à la commission | Lancer `pnpm demo:partenaire` puis suivre [l'atelier guidé](docs/ATELIER_PARTENAIRE.md) |
 | Voir la base de données | [docs/MODELE_DONNEES.md](docs/MODELE_DONNEES.md) |
 | Voir les endpoints et les outils de l'agent | [docs/API.md](docs/API.md) |
 | Connaître les obligations RGPD et juridiques | [docs/RGPD_ET_JURIDIQUE.md](docs/RGPD_ET_JURIDIQUE.md) |

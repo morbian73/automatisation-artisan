@@ -66,7 +66,7 @@ Recette des 10 et 11 décembre 2026 : [matrice des parcours, preuves et prérequ
 | ID | Tâche | Terminé quand… |
 |---|---|---|
 | 4.01 ◐ (connexion par lien magique faite et testée ; interface provisoire et [démo sans compte](INTERFACES_DEMO.md) disponibles ; migration Next.js restante, ADR 0014) | Next.js + composants UI + authentification par lien magique. | Connexion/déconnexion ; pages protégées. |
-| 4.02 ◐ (configuration fictive dans la démo ; activation réelle en attente de Google Agenda et d’un numéro) | Onboarding : entreprise, métier, Google Agenda, horaires, zone, catégories. | Un nouvel artisan est opérationnel sans intervention de l'admin. |
+| 4.02 ◐ | Inscription et configuration de l'artisan. **Partenaire invité par SMS fictif ✅**. L'activation réelle de Google Agenda et de la ligne téléphonique reste à faire. | [Atelier partenaire](ATELIER_PARTENAIRE.md) de l'invitation à la première commission. L'inscription autonome comme artisan avec secrétaire reste à valider. |
 | 4.03 ✅ (API + page provisoire) | Liste et détail des appels (résumé, transcription, issue). | Données réelles de staging affichées ; filtres fonctionnels. |
 | 4.04 ✅ (API + page provisoire) | Demandes en attente (à rappeler) + action « traitée ». | — |
 | 4.05 ◐ (liste connectée, vue semaine et déclaration disponibles dans la démo ; vue semaine connectée restante) | RDV (liste + vue semaine). | — |

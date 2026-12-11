@@ -99,6 +99,7 @@ export async function purgerDonnees(
 
   // 5. Sessions et liens de connexion périmés.
   const hier = maintenant.minus({ days: 1 }).toJSDate();
+  await bdd.invitationInscription.deleteMany({ where: { expire_le: { lt: hier } } });
   const sessions = await bdd.session.deleteMany({
     where: { expire_le: { lt: maintenant.toJSDate() } },
   });
