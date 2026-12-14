@@ -493,6 +493,106 @@ describe('refus, expiration, échec (tâches 3.07 et 3.08)', () => {
   });
 });
 
+describe('réseau simultané', () => {
+  it('répartit trois appels concurrents sans dépasser deux propositions par partenaire', async () => {
+    const { a, p1, p2 } = await creerReseau();
+    const clients = ['+33639200041', '+33639200042', '+33639200043'];
+    const appels = await Promise.all(clients.map((client) => appelComplet(a, client)));
+    const missions = await Promise.all(appels.map(lancer));
+    expect(missions.map((m) => m.etat)).toEqual(clients.map(() => 'recherche_lancee'));
+    expect(new Set(missions.map((m) => m.donnees['mission_id'])).size).toBe(3);
+    expect(smsVers(p1.mobile)).toHaveLength(2);
+    expect(smsVers(p2.mobile)).toHaveLength(1);
+    expect(clients.flatMap(smsVers)).toHaveLength(0);
+    expect(await banc.bdd.commission.count({ where: { apporteur_id: a.entreprise_id } })).toBe(0);
+  });
+
+  it('attribue le créneau disputé une fois et suit la seconde mission après deux refus', async () => {
+    const { a, p1, p2 } = await creerReseau();
+    async function ajouter(nom: string, priorite: number, taux: number) {
+      const artisan = await banc.entreprise({ raison_sociale: nom, accepte_missions: true });
+      await banc.bdd.partenariat.create({
+        data: {
+          apporteur_id: a.entreprise_id,
+          partenaire_id: artisan.entreprise_id,
+          taux_commission: taux,
+          statut: 'actif',
+          priorite,
+        },
+      });
+      return artisan;
+    }
+    const p3 = await ajouter('Troisième entreprise', 3, 8);
+    const p4 = await ajouter('Quatrième entreprise', 4, 12.5);
+    const clients = ['+33639200044', '+33639200045'];
+    const appels = await Promise.all(clients.map((client) => appelComplet(a, client)));
+    const missions = await Promise.all(appels.map(lancer));
+    const ids = missions.map((m) => m.donnees['mission_id'] as string);
+    const propositions = await banc.bdd.sollicitation.findMany({
+      where: { mission_id: { in: ids }, entreprise_partenaire_id: p1.entreprise_id },
+    });
+    expect(propositions).toHaveLength(2);
+    expect(new Set(propositions.map((s) => s.creneau_debut.getTime())).size).toBe(1);
+    const reponses = await Promise.all(
+      smsVers(p1.mobile).map((sms) => repondre(jetonDans(sms), 'accepter')),
+    );
+    expect(reponses.map((r) => r.etat).sort()).toEqual(['acceptee', 'creneau_indisponible']);
+    const gagnante = await banc.bdd.mission.findFirstOrThrow({
+      where: { id: { in: ids }, statut: 'acceptee' },
+    });
+    const suivante = await banc.bdd.mission.findFirstOrThrow({
+      where: { id: { in: ids }, statut: 'proposee' },
+    });
+    const premierClient = appels[ids.indexOf(gagnante.id)]?.appelant;
+    const secondClient = appels[ids.indexOf(suivante.id)]?.appelant;
+    if (!premierClient || !secondClient) throw new Error('Une mission a perdu son appel d’origine');
+    expect(smsVers(premierClient)).toHaveLength(1);
+    for (const partenaire of [p2, p3]) {
+      expect(smsVers(partenaire.mobile)).toHaveLength(1);
+      expect((await repondre(jetonDans(smsVers(partenaire.mobile)[0]), 'refuser')).etat).toBe(
+        'refusee',
+      );
+      expect(smsVers(secondClient)).toHaveLength(0);
+      expect(
+        await banc.bdd.mission.findUniqueOrThrow({
+          where: { id: suivante.id },
+          include: { commission: true },
+        }),
+      ).toMatchObject({ rendez_vous_id: null, commission: null });
+    }
+    expect(smsVers(p4.mobile)[0]).toContain('12.5 %');
+    expect((await repondre(jetonDans(smsVers(p4.mobile)[0]), 'accepter')).etat).toBe('acceptee');
+    for (const [mission, artisan, client, taux, montant] of [
+      [gagnante, p1, premierClient, '10', '20'],
+      [suivante, p4, secondClient, '12.5', '25'],
+    ] as const) {
+      const rdv = await banc.bdd.rendezVous.findMany({ where: { demande_id: mission.demande_id } });
+      expect(rdv).toHaveLength(1);
+      const [reservation] = rdv;
+      if (!reservation) throw new Error('Rendez-vous manquant');
+      expect(reservation).toMatchObject({ artisan_id: artisan.artisan_id, statut: 'confirme' });
+      expect(smsVers(client)).toHaveLength(1);
+      expect(
+        await declarerIntervention(banc.deps, artisan.entreprise_id, reservation.id, {
+          statut: 'realisee',
+          montant_ht: '200',
+          paye: true,
+        }),
+      ).toMatchObject({ ok: true });
+      const commission = await banc.bdd.commission.findUniqueOrThrow({
+        where: { mission_id: mission.id },
+      });
+      expect(commission).toMatchObject({
+        apporteur_id: a.entreprise_id,
+        partenaire_id: artisan.entreprise_id,
+        statut: 'due',
+      });
+      expect(commission.taux.toString()).toBe(taux);
+      expect(commission.montant_eur?.toString()).toBe(montant);
+    }
+  });
+});
+
 describe('qui peut être sollicité (filtres F1 à F7 sur de vraies données)', () => {
   it('écarte un partenaire bloqué, suspendu, hors zone, sans la spécialité ou qui refuse les missions', async () => {
     const { a, p1, p2 } = await creerReseau();

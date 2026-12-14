@@ -57,7 +57,7 @@ Recette des 10 et 11 décembre 2026 : [matrice des parcours, preuves et prérequ
 | 3.05 ✅ (faux SMS) | Outil `chercher_partenaire`, priorité à l'artisan appelé, création de la mission et première sollicitation par SMS. | N6 jusqu'au SMS fictif du partenaire. Aucun envoi si l'artisan a une place ou si la demande est réservée. Même en simultané, une seule voie aboutit (réservation directe ou transmission). |
 | 3.06 ✅ (page servie par le backend ; RDV dans le faux agenda) | Page mission `/m/{jeton}` (accepter/refuser) avec vérification du créneau dans la même transaction. | Acceptation → RDV dans l'agenda du partenaire ; double clic → une seule acceptation. |
 | 3.07 ✅ (logique testée avec horloge simulée) | Expiration des délais et passage au suivant (pg-boss). | Test avec horloge simulée : refus / expiration → partenaire suivant → échec final. |
-| 3.08 ✅ (faux SMS) | Notifications : client (confirmation), apporteur, partenaire ; SMS d'échec. | Scénarios N6 et « aucun partenaire » complets. |
+| 3.08 ✅ (faux SMS) | Notifications du client, de l’apporteur et du partenaire. SMS d’échec. | N6, absence de partenaire et clients simultanés. Deux refus successifs avant acceptation, une confirmation par client, commission propre à chaque partenariat. |
 | 3.09 ✅ | Outil `etat_mission` et formulations d'attente de l'agent. | Aucune confirmation orale avant `acceptee` (scénario simulé). |
 | 3.10 ✅ | Commission : création `prevue`, passage `due` à la déclaration « réalisée + payée ». | Tests de calcul et de transitions. **🎯 Démo 3 : parcours partenaire.** |
 

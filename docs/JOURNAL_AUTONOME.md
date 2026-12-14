@@ -165,3 +165,9 @@ Les deux entreprises doivent déjà avoir un compte. L’inscription d’un conf
 - Lors du contrôle dans le navigateur, la connexion de l’atelier échouait. L’ouverture dans le même onglet et la politique de provenance limitée au même site permettent la soumission locale. Le test à l’écran a ensuite vérifié les deux tableaux, la confirmation client et les 24 € de part et d’autre sur 200 € HT à 12 %. Ajout de la saisie du règlement différé et d’une protection contre une réponse tardive de l’accueil recouvrant l’onglet choisi.
 - Le guide et la boîte fictive servent uniquement aux exercices privés. Aucun SMS réel, accès à un agenda externe, compte fournisseur ou paiement. Les conditions commerciales restent à faire valider avant le pilote.
 - Contrôle final avec `pnpm verifier` lancé sans autre suite parallèle. Types, lint, format et **232 tests sur 232 dans 22 fichiers** réussis, sortie 0. Vitest a pris 188 secondes. Le pilote PostgreSQL signale toujours son avertissement de compatibilité.
+
+### 14 décembre 2026 — réseau de partenaires partagé [3.08]
+
+- Trois clients lancent simultanément une recherche. Le partenaire favori reçoit deux propositions et le suivant en reçoit une. Le serveur verrouille les entreprises candidates dans un ordre stable et recompte leurs propositions en attente dans la transaction. La recherche réutilise la connexion de cette transaction.
+- Deux autres clients sollicitent le même créneau chez le même partenaire. Une acceptation aboutit. Pour l’autre client, deux partenaires refusent successivement, puis le quatrième accepte. Chaque client reçoit une confirmation fictive. Pour deux interventions réglées de 200 € HT, les commissions dues sont respectivement de 20 € à 10 % et de 25 € à 12,5 %.
+- Les deux cas se rejouent avec `pnpm exec vitest run backend/src/dispatch/moteur.test.ts -t "réseau simultané"`. Les appels, les agendas et les SMS sont simulés sur une base PostgreSQL temporaire.

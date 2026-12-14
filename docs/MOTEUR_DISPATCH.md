@@ -33,6 +33,8 @@ Candidats = artisans ayant un **partenariat actif** avec l'artisan initial (rés
 | F6 | Fréquence | Pas déjà sollicité pour **cette** mission ; pas plus de N sollicitations en attente simultanées (anti-spam, N = 2 par défaut). |
 | F7 | Blocage | Pas de blocage explicite par l'artisan initial ou par le client. |
 
+Lorsque plusieurs clients demandent un partenaire en même temps, le serveur recompte les propositions en attente avant chaque nouvelle sollicitation. La limite vaut pour l’entreprise partenaire, y compris si plusieurs apporteurs la sollicitent. Si le premier partenaire a atteint sa limite, le serveur essaie le suivant dans le classement.
+
 ## 4. Ordre de sollicitation
 
 Score décroissant (pondérations paramétrables en admin) :

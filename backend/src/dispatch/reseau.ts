@@ -9,7 +9,7 @@ import type { DemiJournee, Intervalle } from '../calendrier/creneaux.ts';
 import { creneauxArtisan } from '../calendrier/service.ts';
 import { distanceKm, estDansZone, type Zone } from '../calendrier/zone.ts';
 import type { Dependances } from '../dependances.ts';
-import type { Partenariat, ZoneIntervention } from '../generated/prisma/client.ts';
+import type { Partenariat, Prisma, ZoneIntervention } from '../generated/prisma/client.ts';
 import { PARAMETRES_DISPATCH_DEFAUT, type ParametresDispatch } from './delais.ts';
 import {
   critereEliminatoire,
@@ -111,7 +111,7 @@ export async function partenairePossible(
  * Un seul artisan par entreprise partenaire.
  */
 export async function candidatsOrdonnes(
-  deps: Pick<Dependances, 'bdd' | 'agenda' | 'config'>,
+  deps: Pick<Dependances, 'agenda' | 'config'> & { bdd: Prisma.TransactionClient },
   r: RechercheCandidats,
 ): Promise<CandidatRetenu[]> {
   const { bdd } = deps;

@@ -214,19 +214,35 @@ export async function avancerMission(deps: Dependances, missionId: string): Prom
     }
 
     const debutFenetre = parisDepuisDate(mission.fenetre_debut);
-    const candidats = await candidatsOrdonnes(deps, {
-      entrepriseId: mission.entreprise_id,
-      missionId,
-      categorieId: mission.categorie_id,
-      categorieCode: mission.categorie.code,
-      urgence: mission.urgence,
-      lieu,
-      fenetreDebut: debutFenetre.toMillis() > maintenant.toMillis() ? debutFenetre : maintenant,
-      fenetreFin: parisDepuisDate(mission.fenetre_fin),
-      preferences: (mission.preferences ?? undefined) as PreferencesMission | undefined,
-      maintenant,
+    const candidats = await candidatsOrdonnes(
+      { ...deps, bdd: tx },
+      {
+        entrepriseId: mission.entreprise_id,
+        missionId,
+        categorieId: mission.categorie_id,
+        categorieCode: mission.categorie.code,
+        urgence: mission.urgence,
+        lieu,
+        fenetreDebut: debutFenetre.toMillis() > maintenant.toMillis() ? debutFenetre : maintenant,
+        fenetreFin: parisDepuisDate(mission.fenetre_fin),
+        preferences: (mission.preferences ?? undefined) as PreferencesMission | undefined,
+        maintenant,
+      },
+    );
+    if (candidats.length === 0) return echec('aucun_candidat');
+    // Deux missions distinctes peuvent avoir classé les mêmes entreprises en parallèle.
+    // Verrouiller dans un ordre commun, puis recompter après les insertions concurrentes.
+    const ids = candidats.map((c) => c.candidat.entrepriseId);
+    await tx.$queryRaw`SELECT id FROM entreprises WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR NO KEY UPDATE`;
+    const enAttente = await tx.sollicitation.groupBy({
+      by: ['entreprise_partenaire_id'],
+      where: { entreprise_partenaire_id: { in: ids }, reponse: 'en_attente' },
+      _count: { _all: true },
     });
-    const choisi = candidats[0];
+    const charges = new Map(enAttente.map((s) => [s.entreprise_partenaire_id, s._count._all]));
+    const choisi = candidats.find(
+      (c) => (charges.get(c.candidat.entrepriseId) ?? 0) < params.maxSollicitationsSimultanees,
+    );
     if (choisi === undefined) return echec('aucun_candidat');
 
     const id = randomUUID();
